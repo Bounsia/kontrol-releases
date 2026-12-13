@@ -1,0 +1,85 @@
+# Kontrol by Bounsia
+
+**Français** · [English below](#english)
+
+Kontrol pilote ton PC depuis ton téléphone pendant que tu joues ou que tu streames : scènes, macros, lumières, mises à jour, le tout sur ton réseau privé. Cette page sert à télécharger Kontrol.
+
+## Télécharger
+
+1. Ouvre la page [Releases](../../releases/latest).
+2. Télécharge le fichier **`Kontrol_<version>_x64-setup.exe`** (Windows 10 ou 11, 64 bits).
+3. Lance-le. L'installation se fait pour ton compte Windows seulement : pas de demande d'administrateur. Un raccourci « Kontrol » est ajouté au menu Démarrer (pas d'icône sur le bureau).
+
+Déjà installé ? Le plus simple et le plus sûr : laisse Kontrol se mettre à jour tout seul avec son bandeau. Si tu relances quand même l'installeur à la main, Windows ouvre une page de maintenance : choisis **« Ne pas désinstaller »** (pas « Désinstaller avant d'installer », parfois coché d'office), et ne coche jamais **« Supprimer les données de l'application »** : tu perdrais tes réglages et le lien avec ton téléphone.
+
+## L'écran bleu « Windows a protégé votre ordinateur »
+
+Kontrol est une petite appli indépendante : Windows ne la connaît pas encore, donc SmartScreen te prévient au premier lancement. Ce n'est pas une erreur.
+
+1. Clique sur **Informations complémentaires**.
+
+   ![SmartScreen, étape 1 : cliquer sur Informations complémentaires](images/smartscreen-1.png)
+
+2. Clique sur **Exécuter quand même**.
+
+   ![SmartScreen, étape 2 : cliquer sur Exécuter quand même](images/smartscreen-2.png)
+
+## Tailscale
+
+Kontrol relie ton téléphone à ton PC grâce à [Tailscale](https://tailscale.com/download) (gratuit pour un usage personnel). Il faut l'installer sur le PC et sur le téléphone. Pas de panique : l'assistant de démarrage de Kontrol te guide pas à pas.
+
+## Mises à jour
+
+Kontrol te prévient quand une nouvelle version est prête. La version est vérifiée (signature) avant l'installation, tu choisis quand l'installer, jamais pendant un live, et un bouton te permet de revenir à la version précédente. Tes réglages, macros et modules sont gardés. Le réglage « Chercher les mises à jour » se coupe dans les réglages.
+
+## Zéro serveur, zéro donnée collectée
+
+Kontrol n'a aucun serveur et ne collecte aucune donnée : pas de compte, pas de statistiques, pas de rapport d'erreur envoyé. De base, la seule requête que Kontrol fait sur Internet est la lecture du fichier public des versions (`latest.json`) sur ce dépôt GitHub, pour savoir si une mise à jour existe. Les modules que tu allumes toi-même pour tes comptes (Twitch, Kick, YouTube, TikTok par Euler Stream, Spotify) parlent directement à ces services, sans passer par un serveur de Kontrol. Tout le reste reste entre ton PC et ton téléphone.
+
+## Besoin d'aide ?
+
+Viens sur le [Discord](https://discord.gg/795CSnd7TM).
+
+---
+
+<a id="english"></a>
+
+# Kontrol by Bounsia (English)
+
+Kontrol controls your PC from your phone while you game or stream: scenes, macros, lights, updates, all over your private network. This page is where you download Kontrol.
+
+## Download
+
+1. Open the [Releases](../../releases/latest) page.
+2. Download **`Kontrol_<version>_x64-setup.exe`** (Windows 10 or 11, 64-bit).
+3. Run it. It installs for your Windows account only: no administrator prompt. A "Kontrol" shortcut is added to the Start menu (no desktop icon).
+
+Already installed? The easiest and safest way: let Kontrol update itself from its banner. If you run the installer by hand anyway, Windows shows a maintenance page: choose **"Do not uninstall"** (not "Uninstall before installing", which may be pre-selected), and never tick **"Delete the application data"**: you would lose your settings and your phone link.
+
+## The blue "Windows protected your PC" screen
+
+Kontrol is a small independent app that Windows does not know yet, so SmartScreen warns you the first time. This is not an error.
+
+1. Click **More info**.
+
+   ![SmartScreen, step 1: click More info](images/smartscreen-1.png)
+
+2. Click **Run anyway**.
+
+   ![SmartScreen, step 2: click Run anyway](images/smartscreen-2.png)
+
+## Tailscale
+
+Kontrol connects your phone to your PC through [Tailscale](https://tailscale.com/download) (free for personal use). It must be installed on both the PC and the phone. Don't worry: Kontrol's setup assistant walks you through it.
+
+## Updates
+
+Kontrol tells you when a new version is ready. The update is signature-checked before installing, you choose when to install it, never during a live, and a button lets you go back to the previous version. Your settings, macros and modules are kept. The "Check for updates" setting can be turned off in the settings.
+
+## Zero servers, zero data collected
+
+Kontrol has no server and collects no data: no account, no statistics, no crash reports sent. Out of the box, the only request Kontrol makes over the Internet is reading the public versions file (`latest.json`) on this GitHub repository, to know whether an update exists. The modules you turn on yourself for your accounts (Twitch, Kick, YouTube, TikTok through Euler Stream, Spotify) talk directly to those services, never through a Kontrol server. Everything else stays between your PC and your phone.
+
+## Need help?
+
+Join the [Discord](https://discord.gg/795CSnd7TM).
