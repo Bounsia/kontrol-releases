@@ -36,6 +36,16 @@ Kontrol te prévient quand une nouvelle version est prête. La version est véri
 
 Kontrol n'a aucun serveur et ne collecte aucune donnée : pas de compte, pas de statistiques, pas de rapport d'erreur envoyé. De base, la seule requête que Kontrol fait sur Internet est la lecture du fichier public des versions (`latest.json`) sur ce dépôt GitHub, pour savoir si une mise à jour existe. Les modules que tu allumes toi-même pour tes comptes (Twitch, Kick, YouTube, TikTok par Euler Stream, Spotify) parlent directement à ces services, sans passer par un serveur de Kontrol. Tout le reste reste entre ton PC et ton téléphone.
 
+## Téléchargement officiel
+
+Kontrol se télécharge **uniquement ici**, sur cette page GitHub, ou par le lien du forum « kontrol » du Discord XP Boosted. Un installeur trouvé ailleurs n'est pas officiel : ne le lance pas. Le vrai Kontrol ne demande jamais de mot de passe, de compte ni de paiement.
+
+Une faille de sécurité ? Ne la publie pas : préviens Bounsia en privé sur le Discord.
+
+## Licence
+
+Kontrol by Bounsia est sous licence [PolyForm Noncommercial 1.0.0](LICENSE). Tu peux l'utiliser gratuitement pour un usage personnel et non commercial. La vente est interdite, le crédit à Bounsia est obligatoire, et une copie modifiée ne peut pas être diffusée sous le nom « Kontrol by Bounsia ».
+
 ## Besoin d'aide ?
 
 Viens sur le [Discord](https://discord.gg/795CSnd7TM).
@@ -79,6 +89,16 @@ Kontrol tells you when a new version is ready. The update is signature-checked b
 ## Zero servers, zero data collected
 
 Kontrol has no server and collects no data: no account, no statistics, no crash reports sent. Out of the box, the only request Kontrol makes over the Internet is reading the public versions file (`latest.json`) on this GitHub repository, to know whether an update exists. The modules you turn on yourself for your accounts (Twitch, Kick, YouTube, TikTok through Euler Stream, Spotify) talk directly to those services, never through a Kontrol server. Everything else stays between your PC and your phone.
+
+## Official download
+
+Kontrol is downloaded **only here**, on this GitHub page, or through the link in the "kontrol" forum of the XP Boosted Discord. An installer found anywhere else is not official: do not run it. The real Kontrol never asks for a password, an account or a payment.
+
+Found a security issue? Please don't post it publicly: tell Bounsia privately on Discord.
+
+## License
+
+Kontrol by Bounsia is licensed under [PolyForm Noncommercial 1.0.0](LICENSE). You may use it for free for personal, non-commercial purposes. Selling it is forbidden, credit to Bounsia is required, and a modified copy may not be distributed under the name "Kontrol by Bounsia".
 
 ## Need help?
 
