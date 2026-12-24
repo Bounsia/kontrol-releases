@@ -2813,5 +2813,10 @@
   "link.down_home": "O PC não responde. Verifique se está ligado e se o celular está no mesmo Wi-Fi. Fora de casa, ligue o Tailscale nos dois.",
   "confirm.new_pc.title": "Ligar este telemóvel a outro PC?",
   "confirm.new_pc.body": "Continua só se acabaste de ler tu mesmo o código QR mostrado no teu PC. Se esta ligação veio de uma mensagem ou de um site, cancela.",
-  "confirm.new_pc.yes": "Ligar"
+  "confirm.new_pc.yes": "Ligar",
+  "alerts.android_hint": "Toca no botão e depois em «Permitir»: o telemóvel avisa-te mesmo bloqueado, no bolso.",
+  "alerts.android_denied": "As notificações do Kontrol estão bloqueadas neste telemóvel. Para as reativar: no Chrome, toca no ícone à esquerda do endereço, depois Autorizações, Notificações. Se o Kontrol estiver instalado: Definições > Aplicações > Kontrol > Notificações.",
+  "alerts.android_unsupported": "Este navegador não consegue receber alertas. Abre o Kontrol no Chrome.",
+  "alerts.android_battery": "Não chega nada? Nas definições do telemóvel, verifica se a poupança de bateria não está a bloquear o Chrome.",
+  "error.alerts.android_failed": "O telemóvel não conseguiu subscrever os alertas. Verifica se tem internet e se os serviços Google Play estão ativos e tenta de novo."
 }

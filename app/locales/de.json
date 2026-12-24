@@ -2813,5 +2813,10 @@
   "link.down_home": "Der PC antwortet nicht. Prüfe, ob er an ist und dein Handy im selben WLAN ist. Unterwegs schalte Tailscale auf beiden ein.",
   "confirm.new_pc.title": "Dieses Handy mit einem anderen PC verbinden?",
   "confirm.new_pc.body": "Mach nur weiter, wenn du gerade selbst den QR-Code auf deinem PC gescannt hast. Kommt dieser Link aus einer Nachricht oder von einer Website, brich ab.",
-  "confirm.new_pc.yes": "Verbinden"
+  "confirm.new_pc.yes": "Verbinden",
+  "alerts.android_hint": "Tippe auf den Knopf und dann auf „Zulassen“: Dein Handy meldet sich auch gesperrt in der Tasche.",
+  "alerts.android_denied": "Kontrol-Benachrichtigungen sind auf diesem Handy blockiert. So schaltest du sie wieder ein: Tippe in Chrome auf das Symbol links neben der Adresse, dann Berechtigungen, Benachrichtigungen. Ist Kontrol installiert: Einstellungen > Apps > Kontrol > Benachrichtigungen.",
+  "alerts.android_unsupported": "Dieser Browser kann keine Benachrichtigungen empfangen. Öffne Kontrol in Chrome.",
+  "alerts.android_battery": "Es kommt nichts an? Prüfe in den Handy-Einstellungen, ob der Energiesparmodus Chrome blockiert.",
+  "error.alerts.android_failed": "Dein Handy konnte die Benachrichtigungen nicht abonnieren. Prüfe, ob es Internet hat und die Google Play-Dienste aktiv sind, und versuche es erneut."
 }

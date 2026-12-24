@@ -2813,5 +2813,10 @@
   "link.down_home": "Le PC ne répond pas. Vérifie qu'il est allumé et que ton téléphone est sur le même Wi-Fi. Dehors, allume Tailscale sur les deux.",
   "confirm.new_pc.title": "Relier ce téléphone à un autre PC ?",
   "confirm.new_pc.body": "Continue seulement si tu viens de scanner toi-même le QR code affiché sur ton PC. Si ce lien vient d'un message ou d'un site, annule.",
-  "confirm.new_pc.yes": "Relier"
+  "confirm.new_pc.yes": "Relier",
+  "alerts.android_hint": "Touche le bouton puis « Autoriser » : ton téléphone te prévient même verrouillé, dans ta poche.",
+  "alerts.android_denied": "Les notifications de Kontrol sont refusées sur ce téléphone. Pour les réactiver : dans Chrome, touche l'icône à gauche de l'adresse, puis Autorisations, Notifications. Si Kontrol est installé : Paramètres > Applications > Kontrol > Notifications.",
+  "alerts.android_unsupported": "Ce navigateur ne peut pas recevoir les alertes. Ouvre Kontrol dans Chrome.",
+  "alerts.android_battery": "Rien n'arrive ? Dans les paramètres du téléphone, vérifie que l'économie de batterie ne bloque pas Chrome.",
+  "error.alerts.android_failed": "Ton téléphone n'a pas pu s'abonner aux alertes. Vérifie qu'il a internet et que les services Google Play sont actifs, puis réessaie."
 }

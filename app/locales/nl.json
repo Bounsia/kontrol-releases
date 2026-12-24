@@ -2813,5 +2813,10 @@
   "link.down_home": "De pc reageert niet. Controleer of hij aan staat en of je telefoon op hetzelfde wifi zit. Buitenshuis zet je Tailscale op beide aan.",
   "confirm.new_pc.title": "Deze telefoon aan een andere pc koppelen?",
   "confirm.new_pc.body": "Ga alleen verder als je net zelf de QR-code op je eigen pc hebt gescand. Komt deze link uit een bericht of van een website, annuleer dan.",
-  "confirm.new_pc.yes": "Koppelen"
+  "confirm.new_pc.yes": "Koppelen",
+  "alerts.android_hint": "Tik op de knop en dan op ‘Toestaan’: je telefoon waarschuwt je ook vergrendeld, in je zak.",
+  "alerts.android_denied": "Meldingen van Kontrol zijn geblokkeerd op deze telefoon. Zet ze weer aan: tik in Chrome op het pictogram links van het adres, dan Rechten, Meldingen. Is Kontrol geïnstalleerd: Instellingen > Apps > Kontrol > Meldingen.",
+  "alerts.android_unsupported": "Deze browser kan geen meldingen ontvangen. Open Kontrol in Chrome.",
+  "alerts.android_battery": "Komt er niets aan? Kijk in de instellingen van je telefoon of batterijbesparing Chrome niet blokkeert.",
+  "error.alerts.android_failed": "Je telefoon kon zich niet aanmelden voor meldingen. Controleer of er internet is en of Google Play-services aan staan en probeer het opnieuw."
 }

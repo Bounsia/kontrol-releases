@@ -2813,5 +2813,10 @@
   "link.down_home": "El PC no responde. Comprueba que está encendido y que tu móvil está en el mismo Wi-Fi. Fuera de casa, activa Tailscale en los dos.",
   "confirm.new_pc.title": "¿Vincular este móvil a otro PC?",
   "confirm.new_pc.body": "Continúa solo si acabas de escanear tú mismo el código QR de tu PC. Si este enlace viene de un mensaje o de una web, cancela.",
-  "confirm.new_pc.yes": "Vincular"
+  "confirm.new_pc.yes": "Vincular",
+  "alerts.android_hint": "Toca el botón y luego «Permitir»: tu móvil te avisa incluso bloqueado, en el bolsillo.",
+  "alerts.android_denied": "Las notificaciones de Kontrol están bloqueadas en este móvil. Para reactivarlas: en Chrome, toca el icono a la izquierda de la dirección, luego Permisos, Notificaciones. Si Kontrol está instalado: Ajustes > Aplicaciones > Kontrol > Notificaciones.",
+  "alerts.android_unsupported": "Este navegador no puede recibir alertas. Abre Kontrol en Chrome.",
+  "alerts.android_battery": "¿No llega nada? En los ajustes del móvil, comprueba que el ahorro de batería no bloquea Chrome.",
+  "error.alerts.android_failed": "Tu móvil no pudo suscribirse a las alertas. Comprueba que tiene internet y que los servicios de Google Play están activos, y reinténtalo."
 }

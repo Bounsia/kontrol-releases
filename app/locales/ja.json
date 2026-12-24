@@ -2813,5 +2813,10 @@
   "link.down_home": "PCが応答しません。電源が入っていて、スマホが同じWi-Fiにあるか確認してください。外では両方でTailscaleをオンにします。",
   "confirm.new_pc.title": "このスマホを別のPCにつなぎますか？",
   "confirm.new_pc.body": "自分のPCに表示されたQRコードを自分で読み取った場合だけ続けてください。メッセージやサイトからのリンクなら、キャンセルしてください。",
-  "confirm.new_pc.yes": "つなぐ"
+  "confirm.new_pc.yes": "つなぐ",
+  "alerts.android_hint": "ボタンを押して「許可」を選ぶと、ロック中でもポケットの中でも通知が届きます。",
+  "alerts.android_denied": "このスマホではKontrolの通知がブロックされています。オンに戻すには、Chromeでアドレスの左のアイコンを押し、「権限」→「通知」を開きます。Kontrolをインストール済みの場合は、設定 > アプリ > Kontrol > 通知。",
+  "alerts.android_unsupported": "このブラウザーでは通知を受け取れません。ChromeでKontrolを開いてください。",
+  "alerts.android_battery": "通知が届かないときは、スマホの設定で、バッテリーセーバーがChromeを止めていないか確認してください。",
+  "error.alerts.android_failed": "通知の登録に失敗しました。インターネット接続とGoogle Play開発者サービスを確認して、もう一度お試しください。"
 }

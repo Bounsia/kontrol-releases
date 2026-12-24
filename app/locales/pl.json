@@ -2813,5 +2813,10 @@
   "link.down_home": "Komputer nie odpowiada. Sprawdź, czy jest włączony i czy telefon jest w tej samej sieci Wi-Fi. Poza domem włącz Tailscale na obu.",
   "confirm.new_pc.title": "Połączyć ten telefon z innym komputerem?",
   "confirm.new_pc.body": "Kontynuuj tylko wtedy, gdy przed chwilą samodzielnie zeskanowano kod QR z Twojego komputera. Jeśli link pochodzi z wiadomości lub strony, anuluj.",
-  "confirm.new_pc.yes": "Połącz"
+  "confirm.new_pc.yes": "Połącz",
+  "alerts.android_hint": "Dotknij przycisku, a potem „Zezwól”: telefon powiadomi Cię nawet zablokowany, w kieszeni.",
+  "alerts.android_denied": "Powiadomienia Kontrol są zablokowane na tym telefonie. Aby je włączyć: w Chrome dotknij ikony po lewej stronie adresu, potem Uprawnienia, Powiadomienia. Jeśli Kontrol jest zainstalowany: Ustawienia > Aplikacje > Kontrol > Powiadomienia.",
+  "alerts.android_unsupported": "Ta przeglądarka nie może odbierać powiadomień. Otwórz Kontrol w Chrome.",
+  "alerts.android_battery": "Nic nie przychodzi? Sprawdź w ustawieniach telefonu, czy oszczędzanie baterii nie blokuje Chrome.",
+  "error.alerts.android_failed": "Telefon nie mógł włączyć powiadomień. Sprawdź, czy ma internet i czy Usługi Google Play są włączone, a potem spróbuj ponownie."
 }

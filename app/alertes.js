@@ -5,16 +5,17 @@
 // ---------- Alertes (notifications du PC, même téléphone verrouillé) ----------
 // L'iPhone ne reçoit de notifications que dans Kontrol ouvert depuis son
 // icône de l'écran d'accueil (iOS 16.4 ou plus récent) : dans Safari, la
-// carte l'explique, sans bouton. Un PC sans le module Alertes n'a pas de
+// carte l'explique, sans bouton. Android les reçoit aussi dans le navigateur. Un PC sans le module Alertes n'a pas de
 // carte : rien ne lui est demandé.
 const ALERTS_GUIDE = "codex.g.alerts_icon.title";
 
 const isStandalone = () => navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)")?.matches === true;
+const isAndroid = () => /Android/i.test(navigator.userAgent);
 const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 /** L'état de la carte : safari, unsupported, denied, off ou on. */
-function alertsMode({ standalone, supported, permission, subscribed, local }) {
-  if (!standalone) return "safari";
+function alertsMode({ standalone, android, supported, permission, subscribed, local }) {
+  if (!standalone && !android) return "safari";
   if (!supported) return "unsupported";
   if (permission === "denied") return "denied";
   return subscribed && permission === "granted" && local ? "on" : "off";
@@ -36,7 +37,7 @@ async function alertsLocal() {
 async function refreshAlerts() {
   if (!modules.has("alerts")) return;
   const info = await callModule("alerts", "get");
-  const env = { standalone: isStandalone(), supported: pushSupported(), subscribed: info?.subscribed === true, ...(await alertsLocal()) };
+  const env = { standalone: isStandalone(), android: isAndroid(), supported: pushSupported(), subscribed: info?.subscribed === true, ...(await alertsLocal()) };
   const mode = alertsMode(env);
   let history = [];
   if (mode === "on" && info.history_len > 0) history = (await callModule("alerts", "history")).history ?? [];
@@ -67,10 +68,12 @@ function showAlerts(mode, history = []) {
   const state = { on: "alerts.state_on", off: "alerts.state_off", denied: "alerts.state_denied" }[mode];
   $("alerts-state").hidden = !state;
   $("alerts-state").textContent = state ? t(state) : "";
-  const note = { safari: "alerts.safari_only", unsupported: "alerts.unsupported", denied: "alerts.denied", off: "alerts.hint_off" }[mode];
+  const note = isAndroid()
+    ? { unsupported: "alerts.android_unsupported", denied: "alerts.android_denied", off: "alerts.android_hint", on: "alerts.android_battery" }[mode]
+    : { safari: "alerts.safari_only", unsupported: "alerts.unsupported", denied: "alerts.denied", off: "alerts.hint_off" }[mode];
   $("alerts-note").hidden = !note;
   $("alerts-note").textContent = note ? t(note) : "";
-  $("alerts-guide").replaceChildren(...(["safari", "unsupported", "denied"].includes(mode) ? [codexLink(ALERTS_GUIDE)] : []));
+  $("alerts-guide").replaceChildren(...(!isAndroid() && ["safari", "unsupported", "denied"].includes(mode) ? [codexLink(ALERTS_GUIDE)] : []));
   $("alerts-enable").hidden = mode !== "off";
   $("alerts-on").hidden = mode !== "on";
   $("alerts-history").replaceChildren(...history.map(alertRow));
@@ -114,7 +117,7 @@ async function pushSubscribe(vapidPublic) {
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     return sub.toJSON();
   } catch (e) {
-    throw new KontrolError("alerts.subscribe_failed", "error.alerts.subscribe_failed", String(e?.name ?? ""));
+    throw new KontrolError("alerts.subscribe_failed", isAndroid() ? "error.alerts.android_failed" : "error.alerts.subscribe_failed", String(e?.name ?? ""));
   }
 }
 

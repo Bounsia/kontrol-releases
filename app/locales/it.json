@@ -2813,5 +2813,10 @@
   "link.down_home": "Il PC non risponde. Controlla che sia acceso e che il telefono sia sullo stesso Wi-Fi. Fuori casa, accendi Tailscale su entrambi.",
   "confirm.new_pc.title": "Collegare questo telefono a un altro PC?",
   "confirm.new_pc.body": "Continua solo se hai appena scansionato tu il codice QR mostrato sul tuo PC. Se questo link arriva da un messaggio o da un sito, annulla.",
-  "confirm.new_pc.yes": "Collega"
+  "confirm.new_pc.yes": "Collega",
+  "alerts.android_hint": "Tocca il pulsante e poi «Consenti»: il telefono ti avvisa anche bloccato, in tasca.",
+  "alerts.android_denied": "Le notifiche di Kontrol sono bloccate su questo telefono. Per riattivarle: in Chrome tocca l'icona a sinistra dell'indirizzo, poi Autorizzazioni, Notifiche. Se Kontrol è installato: Impostazioni > App > Kontrol > Notifiche.",
+  "alerts.android_unsupported": "Questo browser non può ricevere avvisi. Apri Kontrol in Chrome.",
+  "alerts.android_battery": "Non arriva nulla? Nelle impostazioni del telefono controlla che il risparmio batteria non blocchi Chrome.",
+  "error.alerts.android_failed": "Il telefono non è riuscito ad attivare gli avvisi. Controlla che abbia internet e che Google Play Services sia attivo, poi riprova."
 }

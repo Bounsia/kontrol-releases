@@ -2813,5 +2813,10 @@
   "link.down_home": "The PC isn't answering. Check that it's on and that your phone is on the same Wi-Fi. Outside, turn on Tailscale on both.",
   "confirm.new_pc.title": "Link this phone to another PC?",
   "confirm.new_pc.body": "Only continue if you just scanned the QR code shown on your own PC. If this link came from a message or a website, cancel.",
-  "confirm.new_pc.yes": "Link"
+  "confirm.new_pc.yes": "Link",
+  "alerts.android_hint": "Tap the button, then “Allow”: your phone alerts you even when locked, in your pocket.",
+  "alerts.android_denied": "Kontrol notifications are blocked on this phone. To turn them back on: in Chrome, tap the icon left of the address, then Permissions, Notifications. If Kontrol is installed: Settings > Apps > Kontrol > Notifications.",
+  "alerts.android_unsupported": "This browser can't receive alerts. Open Kontrol in Chrome.",
+  "alerts.android_battery": "Nothing arriving? In your phone's settings, check that battery saving isn't blocking Chrome.",
+  "error.alerts.android_failed": "Your phone couldn't subscribe to alerts. Check that it has internet and that Google Play services are on, then try again."
 }
