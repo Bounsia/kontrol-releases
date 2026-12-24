@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://static-cdn.jtvnw.net https://files.kick.com; style-src 'self'; script-src 'self'; media-src 'self' blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1530" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f6fc" media="(prefers-color-scheme: light)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kontrol">
+  <meta name="author" content="Bounsia">
+  <title>Kontrol by Bounsia</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="matieres.css">
+  <script src="app.js" defer></script>
+  <script src="maison.js" defer></script>
+  <script src="pc.js" defer></script>
+  <script src="fichiers.js" defer></script>
+  <script src="alertes.js" defer></script>
+  <script src="demarrage.js" defer></script>
+  <script src="commun.js" defer></script>
+  <script src="extras.js" defer></script>
+  <script src="codex.js" defer></script>
+  <script src="live.js" defer></script>
+  <script src="megabox.js" defer></script>
+  <script src="megabox-tel.js" defer></script>
+  <script src="chatgames.js" defer></script>
+  <script src="succes.js" defer></script>
+  <script src="sons.js" defer></script>
+  <script src="tips.js" defer></script>
+  <script src="notes.js" defer></script>
+  <script src="twitch-tel.js" defer></script>
+  <script src="gear.js" defer></script>
+  <script src="tabs.js" defer></script>
+  <script src="confort.js" defer></script>
+  <script src="home.js" defer></script>
+</head>
+<body>
+  <!-- Texte écrit ici : il s'affiche même si les traductions n'arrivent pas. -->
+  <div id="boot-error" class="boot-error" role="alert" hidden>
+    <p lang="fr">Kontrol n'a pas pu se charger. Vérifie que ton PC est allumé et que Tailscale est connecté.</p>
+    <p lang="en">Kontrol couldn't load. Check that your PC is on and Tailscale is connected.</p>
+    <button id="boot-retry" class="pill wide" type="button">Réessayer · Try again</button>
+  </div>
+  <!-- Icônes (traits fins, comme le requin) -->
+  <svg class="sprite" width="0" height="0" aria-hidden="true">
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-sleep" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.6 6.6a8 8 0 1 0 10.8 0"/></symbol>
+    <symbol id="i-panic" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5"/><path d="M12 17.5v.01"/></symbol>
+    <symbol id="i-launch" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5-10-6.5Z"/></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></symbol>
+    <symbol id="i-screen-off" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20M3.5 4l17 13"/></symbol>
+    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></symbol>
+    <symbol id="i-vol-down" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5Z"/><path d="M16 12h5"/></symbol>
+    <symbol id="i-vol-up" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5Z"/><path d="M16 12h5M18.5 9.5v5"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5Z"/><path d="m16 9.5 5 5m0-5-5 5"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5v14"/><path d="M19 5.5v13L9 12l10-6.5Z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 5.5v13l7-6.5-7-6.5Z"/><path d="M16 6v12M20 6v12"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14"/><path d="M5 5.5v13L15 12 5 5.5Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+    <symbol id="i-light" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+    <symbol id="i-mic-off" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M4 3l16 18"/></symbol>
+    <symbol id="i-game" viewBox="0 0 24 24"><path d="M7 7h10a5 5 0 0 1 4.8 6.4l-.9 3a2.6 2.6 0 0 1-4.5.9L14.8 15H9.2l-1.6 2.3a2.6 2.6 0 0 1-4.5-.9l-.9-3A5 5 0 0 1 7 7zM8 9.5v3M6.5 11h3M16.5 10h.01M17.8 12h.01"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="15" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="19" cy="13" r="2"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+  </svg>
+
+  <header class="top">
+    <button id="menu-open" class="menu-btn" type="button" data-i18n-label="tabs.menu" aria-controls="drawer" aria-expanded="false"><img src="icons/icon-192.png" alt="" class="logo" width="44" height="44"></button>
+    <div class="top-title">
+      <h1>Kontrol <span class="by" data-i18n="app.by">by Bounsia</span></h1>
+      <p id="tab-title" class="tagline" data-i18n="app.tagline"></p>
+    </div>
+    <button id="link-dot" class="link-dot" type="button" data-state="idle" data-i18n-label="link.idle" hidden><span aria-hidden="true"></span><em id="link-word" hidden></em></button>
+    <button id="gear-open" class="icon-btn" type="button" data-i18n-label="gear.open" hidden><svg aria-hidden="true"><use href="#i-pencil"/></svg></button>
+    <button id="codex-open" class="icon-btn" type="button" data-i18n-label="codex.open"><svg aria-hidden="true"><use href="#i-search"/></svg></button>
+  </header>
+
+  <main>
+    <section id="pair-needed" class="card notice" hidden>
+      <p id="pair-text" data-i18n="pairing.needed"></p>
+      <p id="pair-code" class="pair-code" hidden></p>
+      <p id="pair-wait" class="pair-wait" data-i18n="pairing.wait" hidden></p>
+      <button id="pair-scan" class="pill wide" type="button" data-i18n="pairing.scan"></button>
+      <p id="pair-icon-hint" class="pair-wait" data-i18n="pairing.icon_hint" hidden></p>
+    </section>
+
+    <section id="locked" class="card notice lock" hidden>
+      <svg class="lock-icon" aria-hidden="true"><use href="#i-lock"/></svg>
+      <h2 id="lock-title"></h2>
+      <p id="lock-text"></p>
+      <p id="lock-pc" class="detail" role="status"></p>
+      <button id="unlock" class="pill wide" type="button"></button>
+      <form id="qn-form" class="qn" hidden>
+        <label for="qn-text"><strong data-i18n="quicknote.title"></strong><small data-i18n="quicknote.hint"></small></label>
+        <textarea id="qn-text" class="text" rows="3" maxlength="1000" data-i18n-placeholder="quicknote.placeholder"></textarea>
+        <button id="qn-save" class="pill wide" type="submit" data-i18n="quicknote.save"></button>
+        <p id="qn-count" class="qn-count" aria-live="polite" hidden></p>
+      </form>
+    </section>
+
+    <section id="offline" class="card notice error" hidden>
+      <p id="offline-why" data-i18n="status.offline"></p>
+      <p id="offline-since" class="detail" hidden></p>
+      <button id="offline-retry" class="pill wide" type="button" data-i18n="action.retry"></button>
+    </section>
+
+    <section id="power-banner" class="countdown-full" role="alertdialog" aria-labelledby="power-text" hidden>
+      <p id="power-text" aria-live="polite"></p>
+      <button id="power-cancel" class="pill" type="button" data-i18n="action.cancel"></button>
+    </section>
+
+    <section id="autoshutdown-banner" class="countdown-full" role="alertdialog" aria-labelledby="autoshutdown-text" hidden>
+      <p id="autoshutdown-text" aria-live="polite"></p>
+      <button id="autoshutdown-cancel" class="pill" type="button" data-i18n="autoshutdown.cancel"></button>
+    </section>
+
+    <section id="panic-banner" class="card notice danger" hidden>
+      <p data-i18n="panic.active"></p>
+      <button id="panic-off" class="pill" type="button" data-i18n="panic.off"></button>
+    </section>
+
+    <p id="pc-reload" class="detail pc-note" data-i18n="phone_update.reload" hidden></p>
+    <p id="pc-update" class="detail pc-note" data-i18n="phone_update.pending" hidden></p>
+
+    <section id="x-tips" data-tab="home" hidden>
+      <h2 class="section-title" data-i18n="tips.title"></h2>
+      <div class="card chatgames">
+        <p id="tips-text" class="detail first"></p>
+        <div class="row">
+          <button id="tips-more" class="btn ghost" type="button" data-i18n="tips.more"></button>
+          <button id="tips-next" class="btn ghost" type="button" data-i18n="tips.next"></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="home-tiles" data-tab="home" class="home-tiles" hidden>
+      <div class="home-head">
+        <h2 class="section-title" data-i18n="hometiles.title"></h2>
+        <button id="home-edit" class="pill small" type="button" aria-pressed="false" data-i18n="hometiles.edit"></button>
+      </div>
+      <p id="home-hint" class="detail" data-i18n="hometiles.hint" hidden></p>
+      <p id="home-fav-hint" class="detail" data-i18n="hometiles.fav_hint" hidden></p>
+      <div id="home-now" class="home-now" role="group" data-i18n-label="home.now" hidden></div>
+      <div id="home-grid" class="home-grid"></div>
+      <div id="home-panic" class="home-panic" hidden></div>
+      <p id="home-empty" class="detail empty-state" data-i18n="hometiles.empty" hidden></p>
+      <div id="home-add" hidden>
+        <h3 class="mini-title" data-i18n="hometiles.add"></h3>
+        <p id="home-full" class="detail" data-i18n="hometiles.full" hidden></p>
+        <div id="home-add-list" class="chips"></div>
+      </div>
+    </section>
+
+    <section id="status" data-tab="control" data-cat="control" class="card" hidden aria-live="polite">
+      <h2><span data-i18n="status.title"></span> <span id="host" class="host"></span></h2>
+      <div class="gauge" data-part="cpu" data-part-label="status.cpu">
+        <div class="gauge-head"><span data-i18n="status.cpu"></span><strong id="cpu">–</strong></div>
+        <div class="bar"><div id="cpu-bar"></div></div>
+      </div>
+      <div class="gauge" data-part="memory" data-part-label="status.memory">
+        <div class="gauge-head"><span data-i18n="status.memory"></span><strong id="mem">–</strong></div>
+        <div class="bar"><div id="mem-bar"></div></div>
+        <p data-part="memdetail" data-part-label="gear.part.mem_detail" id="mem-detail" class="detail"></p>
+      </div>
+    </section>
+
+    <section id="control" data-tab="control" hidden>
+      <h2 class="section-title" data-i18n="section.control"></h2>
+      <div class="tiles" data-module="power">
+        <button data-part="lock" data-part-label="action.lock" class="tile" type="button" data-power="lock"><svg><use href="#i-lock"/></svg><span data-i18n="action.lock"></span></button>
+        <button data-part="sleep" data-part-label="action.sleep" class="tile" type="button" data-power="sleep"><svg><use href="#i-sleep"/></svg><span data-i18n="action.sleep"></span></button>
+        <button data-part="restart" data-part-label="action.restart" class="tile" type="button" data-power="restart"><svg><use href="#i-restart"/></svg><span data-i18n="action.restart"></span></button>
+        <button data-part="shutdown" data-part-label="action.shutdown" class="tile" type="button" data-power="shutdown"><svg><use href="#i-power"/></svg><span data-i18n="action.shutdown"></span></button>
+      </div>
+      <button data-part="panic" data-part-label="action.panic" id="panic" class="tile wide danger" type="button" data-module="panic"><svg><use href="#i-panic"/></svg><span data-i18n="action.panic"></span></button>
+    </section>
+
+    <section id="x-macros" data-tab="control" data-cat="control" data-module="macros" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.macros.name"></h2>
+      <div id="macros-list" class="tiles"></div>
+      <p id="macros-empty" class="detail empty-state" data-i18n="macros.empty" hidden></p>
+      <div id="macros-run" class="card macro-run" aria-live="polite" hidden>
+        <p id="macros-progress" class="detail first"></p>
+        <button id="macros-stop" class="pill ghost" type="button" data-i18n="macros.stop"></button>
+      </div>
+      <p data-part="last" data-part-label="gear.part.last_run" id="macros-last" class="detail" aria-live="polite" hidden></p>
+    </section>
+
+    <section id="launchers" data-tab="control" data-cat="control" data-module="launcher" hidden>
+      <h2 class="section-title" data-i18n="section.launchers"></h2>
+      <div id="launcher-list" class="tiles"></div>
+      <p id="launcher-empty" class="detail empty-state" data-i18n="launcher.empty" hidden></p>
+    </section>
+
+    <section id="shortcuts" data-tab="control" data-cat="control" data-module="shortcuts" hidden>
+      <h2 class="section-title" data-i18n="section.shortcuts"></h2>
+      <div id="shortcut-list" class="tiles"></div>
+      <p id="shortcut-empty" class="detail empty-state" data-i18n="shortcuts.empty" hidden></p>
+    </section>
+
+    <section id="league" data-tab="control" data-cat="control" data-module="league" hidden>
+      <h2 class="section-title" data-i18n="module.league.name"></h2>
+      <div id="league-card" class="card clip league" aria-live="polite">
+        <p id="league-state" class="league-state"></p>
+        <div id="league-bar" class="league-bar" aria-hidden="true" hidden><div id="league-left"></div></div>
+        <div id="league-actions" class="league-actions" hidden>
+          <button id="league-decline" class="pill ghost" type="button" data-i18n="league.decline"></button>
+          <button id="league-accept" class="pill" type="button" data-i18n="league.accept"></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="x-succes" data-tab="succes" data-module="succes" data-extra class="succes-card" hidden>
+      <h2 data-i18n="succes.title"></h2>
+      <p class="detail" data-i18n="succes.tagline"></p>
+      <p class="succes-off detail" data-i18n="succes.off"></p>
+      <div class="succes-body" hidden></div>
+    </section>
+    <section id="x-stream" data-tab="stream" data-cat="stream" data-module="stream" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.stream.name"></h2>
+      <div id="stream-card" class="card stream">
+        <p id="stream-state" class="big-state"></p>
+        <div id="stream-actions" class="two-btn" hidden>
+          <button id="stream-live" class="pill" type="button"></button>
+          <button id="stream-rec" class="pill ghost" type="button"></button>
+        </div>
+        <div id="stream-scenes" class="lv-scenes" data-tile="lv-scene"></div>
+        <div id="stream-pause" class="stream-pause" hidden>
+          <p id="pause-left" class="detail"></p>
+          <div id="pause-setup">
+            <label class="field"><span data-i18n="pause.scene"></span><select id="pause-scene"></select></label>
+            <div class="chips">
+              <button class="chip-btn" type="button" data-pause="5" data-i18n="pause.m5"></button>
+              <button class="chip-btn" type="button" data-pause="10" data-i18n="pause.m10"></button>
+              <button class="chip-btn" type="button" data-pause="15" data-i18n="pause.m15"></button>
+            </div>
+          </div>
+          <button id="pause-back" class="pill wide ghost" type="button" data-i18n="pause.back" hidden></button>
+        </div>
+        <button id="stream-open-live" class="pill wide" type="button" data-i18n="live.open" hidden></button>
+      </div>
+    </section>
+
+    <section id="x-notes" data-tab="files" data-cat="files" data-module="notes" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.notes.name"></h2>
+      <div class="card">
+            <div class="mb-setup">
+              <textarea id="notes-input" rows="1" maxlength="1000" autocomplete="off" data-i18n-placeholder="notes.placeholder" data-i18n-label="notes.label"></textarea>
+              <button id="notes-add" class="pill" type="button" data-i18n="notes.add"></button>
+            </div>
+            <button id="notes-voice" class="pill ghost wide notes-voice" type="button" data-i18n="notes.voice_record" hidden></button>
+            <p id="notes-msg" class="detail" role="status"></p>
+            <ul id="notes-list" class="notes-list"></ul>
+            <p id="notes-empty" class="detail" data-i18n="notes.empty"></p>
+            <button id="notes-clear" class="pill ghost" type="button" data-i18n="notes.clear" hidden></button>
+      </div>
+    </section>
+
+    <section id="x-megabox" data-tab="stream" data-cat="stream" data-module="megabox" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.megabox.name"></h2>
+      <div class="card">
+        <p id="mbt-off" class="detail first" data-i18n="megabox.phone_off" hidden></p>
+        <div id="mbt-box">
+          <p id="mbt-state" class="detail first" role="status"></p>
+          <button id="mbt-pin" class="mb-pin" type="button" hidden></button>
+          <div class="mb-wrap">
+            <ol id="mbt-list" class="mb-list" role="log" data-i18n-label="megabox.list"></ol>
+            <button id="mbt-bottom" class="mb-bottom" type="button" data-i18n="megabox.bottom" hidden></button>
+          </div>
+          <div class="mb-size">
+            <button id="mbt-full" class="pill ghost" type="button" data-i18n="megabox.enlarge" aria-pressed="false"></button>
+            <button id="mbt-more" class="pill ghost" type="button" aria-haspopup="menu" data-i18n-label="press.gear">…</button>
+          </div>
+          <p id="mbt-empty" class="detail" data-i18n="megabox.empty" hidden></p>
+          <button id="mbt-repair" class="pill wide ghost" type="button" data-i18n="megabox.repair" hidden></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="x-chatgames" data-tab="stream" data-cat="stream" data-module="megabox" data-extra hidden>
+      <h2 class="section-title" data-i18n="games.title"></h2>
+      <div class="card chatgames">
+        <p id="cgt-off" class="detail first" data-i18n="games.off_phone"></p>
+        <div id="cgt-body" hidden></div>
+      </div>
+    </section>
+
+    <section id="x-twitch" data-tab="stream" data-cat="stream" data-module="twitch" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.twitch.name"></h2>
+      <div class="card">
+        <p id="twt-stats" class="detail first" role="status"></p>
+        <p id="twt-summary" class="detail" hidden></p>
+        <div class="pill-row">
+          <button id="twt-clip" class="pill" type="button" data-i18n="twitch.clip"></button>
+          <button id="twt-marker" class="pill ghost" type="button" data-i18n="twitch.marker"></button>
+        </div>
+        <label class="detail" for="twt-title" data-i18n="twitch.title"></label>
+        <div class="mb-setup">
+          <input id="twt-title" type="text" maxlength="140" autocomplete="off">
+          <p id="twt-count" class="detail counter" aria-hidden="true">0 / 140</p>
+          <button id="twt-save" class="pill ghost" type="button" data-i18n="twitch.save_info"></button>
+        </div>
+        <p id="twt-msg" class="detail" role="status"></p>
+      </div>
+    </section>
+
+    <section id="x-live-prep" data-tab="stream" data-cat="stream" data-module="live-prep" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.live_prep.name"></h2>
+      <div id="live-prep-card" class="card prep">
+        <p id="prep-off" class="big-state is-note" hidden></p>
+        <button id="prep-enable-stream" class="pill wide" type="button" data-i18n="live_prep.enable_stream" hidden></button>
+        <div id="prep-body" class="prep-body">
+          <p id="prep-intro" class="detail"></p>
+          <p id="prep-result" class="prep-result" role="status" hidden></p>
+          <div id="prep-steps" class="prep-steps" hidden></div>
+          <p id="prep-discord" class="detail" hidden></p>
+          <div class="prep-actions">
+            <button id="prep-go" class="pill wide" type="button" data-i18n="stream.start" hidden></button>
+            <button id="prep-run" class="pill wide" type="button" data-i18n="live.prep"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="x-game-mode" data-tab="control" data-cat="control" data-module="game-mode" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.game_mode.name"></h2>
+      <div class="card">
+        <p id="gm-state" class="detail first"></p>
+        <button id="gm-run" class="pill wide" type="button" data-i18n="game_mode.run"></button>
+        <button id="gm-edit" class="link-btn" type="button" data-i18n="game_mode.edit"></button>
+        <div id="gm-editor" class="editor" hidden>
+          <p data-part="hint" data-part-label="gear.part.hint" class="detail" data-i18n="game_mode.pick_hint"></p>
+          <div id="gm-pick" class="check-list"></div>
+          <div class="two-btn">
+            <button id="gm-cancel" class="pill ghost" type="button" data-i18n="confirm.cancel"></button>
+            <button id="gm-save" class="pill" type="button" data-i18n="game_mode.save"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="x-steam" data-tab="control" data-cat="control" data-module="steam" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.steam.name"></h2>
+      <div class="card list-card">
+        <div id="steam-list" class="rows"></div>
+        <p id="steam-empty" class="detail" data-i18n="steam.empty" hidden></p>
+        <button id="steam-more" class="link-btn" type="button" data-i18n="steam.more" hidden></button>
+        <details id="steam-week" class="week-box">
+          <summary data-i18n="steam.week.title"></summary>
+          <p id="steam-week-when" class="detail"></p>
+          <p id="steam-week-total"></p>
+          <ol id="steam-week-list" class="week-list"></ol>
+        </details>
+      </div>
+    </section>
+
+    <section id="x-updates-pc" data-tab="control" data-cat="control" data-module="updates-pc" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.updates_pc.name"></h2>
+      <div class="card">
+        <p class="mini-label" data-i18n="updates_pc.games"></p>
+        <ol id="upd-games" class="week-list"></ol>
+        <p id="upd-games-none" class="detail"></p>
+        <button id="upd-steam" class="pill wide" type="button" data-i18n="updates_pc.open_steam"></button>
+        <p class="mini-label" data-i18n="updates_pc.drivers"></p>
+        <ul id="upd-drivers" class="upd-drivers"></ul>
+      </div>
+    </section>
+
+    <section id="x-force-quit" data-tab="control" data-cat="control" data-module="force-quit" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.force_quit.name"></h2>
+      <div class="card">
+        <p id="fq-app" class="detail first"></p>
+        <button id="fq-kill" class="pill wide danger-fill" type="button" data-i18n="force_quit.kill"></button>
+      </div>
+    </section>
+
+    <section id="x-mic" data-tab="audio" data-cat="audio" data-module="mic" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.mic.name"></h2>
+      <button id="mic-toggle" class="tile wide mic-tile" type="button" aria-pressed="false">
+        <svg aria-hidden="true"><use id="mic-icon" href="#i-mic"/></svg>
+        <span id="mic-label"></span>
+        <span id="mic-name" class="sub"></span>
+      </button>
+    </section>
+
+    <section id="x-spotify" data-tab="audio" data-cat="audio" data-module="spotify" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.spotify.name"></h2>
+      <div class="card">
+        <p id="sp-state" class="detail first" role="status"></p>
+        <div id="sp-linked" hidden>
+          <p class="mini-label" data-i18n="spotify.now"></p>
+          <p id="sp-now" class="detail"></p>
+          <button id="sp-like" class="pill wide" type="button" hidden></button>
+          <p class="mini-label" data-i18n="spotify.search"></p>
+          <input id="sp-q" class="text" type="search" maxlength="80" autocomplete="off" data-i18n-placeholder="spotify.search_hint">
+          <ul id="sp-results" class="sp-results"></ul>
+          <p class="mini-label" data-i18n="spotify.playlists"></p>
+          <select id="sp-lists" data-i18n-label="spotify.playlists"></select>
+          <button id="sp-play-list" class="pill wide" type="button" data-i18n="spotify.play_list"></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="x-now-playing" data-tab="audio" data-cat="audio" data-module="now-playing" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.now_playing.name"></h2>
+      <div class="card np">
+        <p id="np-empty" class="detail first" data-i18n="now_playing.nothing"></p>
+        <div id="np-body" class="np-body" hidden>
+          <img id="np-art" class="np-art" alt="" width="72" height="72" hidden>
+          <div class="np-text">
+            <p id="np-title" class="np-title"></p>
+            <p id="np-artist" class="detail"></p>
+          </div>
+          <div id="np-time" class="np-time" hidden><span id="np-at"></span><div class="bar"><div id="np-bar"></div></div><span id="np-end"></span></div>
+          <div class="np-buttons">
+            <button id="np-prev" class="round" type="button" data-i18n-label="media.previous"><svg><use href="#i-prev"/></svg></button>
+            <button id="np-toggle" class="round main" type="button"><svg><use href="#i-play"/></svg></button>
+            <button id="np-next" class="round" type="button" data-i18n-label="media.next"><svg><use href="#i-next"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="x-sound-profiles" data-tab="audio" data-cat="audio" data-module="sound-profiles" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.sound_profiles.name"></h2>
+      <div class="card">
+        <div id="sp-list" class="chips"></div>
+        <p id="sp-empty" class="detail first empty-state" data-i18n="sound_profiles.empty" hidden></p>
+        <div class="inline-form">
+          <input id="sp-name" type="text" maxlength="24" autocomplete="off" data-i18n-placeholder="sound_profiles.name_placeholder">
+          <button id="sp-save" class="pill" type="button" data-i18n="sound_profiles.save"></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="x-displays" data-tab="control" data-cat="control" data-module="displays" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.displays.name"></h2>
+      <div class="tiles">
+        <button data-part="internal" data-part-label="displays.internal" class="tile" type="button" data-display="internal" aria-pressed="false"><span data-i18n="displays.internal"></span></button>
+        <button data-part="extend" data-part-label="displays.extend" class="tile" type="button" data-display="extend" aria-pressed="false"><span data-i18n="displays.extend"></span></button>
+        <button data-part="clone" data-part-label="displays.clone" class="tile" type="button" data-display="clone" aria-pressed="false"><span data-i18n="displays.clone"></span></button>
+        <button data-part="external" data-part-label="displays.external" class="tile" type="button" data-display="external" aria-pressed="false"><span data-i18n="displays.external"></span></button>
+      </div>
+      <div id="displays-keep-box" class="keep-box" role="status" hidden>
+        <p id="displays-keep-text"></p>
+        <button id="displays-keep" class="pill wide" type="button" data-i18n="displays.keep"></button>
+      </div>
+      <button id="displays-restore" class="pill wide" type="button" data-i18n="displays.restore" hidden></button>
+    </section>
+
+    <section id="x-rgb" data-tab="control" data-cat="control" data-module="rgb" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.rgb.name"></h2>
+      <div class="card">
+        <p id="rgb-state" class="detail first" aria-live="polite"></p>
+        <div id="rgb-controls" hidden>
+          <p id="rgb-scenes-label" class="mini-label" data-i18n="rgb.scenes" hidden></p>
+          <div id="rgb-scenes" class="scenes" hidden></div>
+          <div id="rgb-swatches" class="swatches"></div>
+          <label id="rgb-bright-row" class="field rgb-bright" hidden><span data-i18n="rgb.brightness"></span><input id="rgb-bright" type="range" min="5" max="100" step="5" value="100"></label>
+          <div class="two-btn">
+            <button id="rgb-off" class="pill ghost" type="button" data-i18n="rgb.off"></button>
+            <button id="rgb-release" class="pill ghost" type="button" data-i18n="rgb.release" hidden></button>
+          </div>
+          <div id="rgb-rivals" hidden></div>
+          <p id="rgb-overwritten" class="warn-line" data-i18n="rgb.overwritten" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="x-network" data-tab="control" data-cat="control" data-module="network" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.network.name"></h2>
+      <div class="card stats">
+        <div><span class="detail" data-i18n="network.ping"></span><strong id="net-ping">–</strong></div>
+        <div><span class="detail" data-i18n="network.down"></span><strong id="net-down">–</strong></div>
+        <div><span class="detail" data-i18n="network.up"></span><strong id="net-up">–</strong></div>
+      </div>
+    </section>
+
+    <section id="x-gpu" data-tab="control" data-cat="control" data-module="gpu" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.gpu.name"></h2>
+      <div class="card">
+        <p id="gpu-name" class="detail first"></p>
+        <div class="gauge">
+          <div class="gauge-head"><span data-i18n="gpu.load"></span><strong id="gpu-load">–</strong></div>
+          <div class="bar"><div id="gpu-bar"></div></div>
+        </div>
+        <div class="stats inner">
+          <div><span class="detail" data-i18n="gpu.temp"></span><strong id="gpu-temp">–</strong></div>
+          <div><span class="detail" data-i18n="gpu.memory"></span><strong id="gpu-mem">–</strong></div>
+          <div><span class="detail" data-i18n="gpu.power"></span><strong id="gpu-power">–</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="x-tasks" data-tab="control" data-cat="control" data-module="tasks" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.tasks.name"></h2>
+      <div class="card list-card">
+        <ul id="tasks-list" class="tasks"></ul>
+      </div>
+    </section>
+
+    <section id="x-disks" data-tab="control" data-cat="control" data-module="disks" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.disks.name"></h2>
+      <div class="card">
+        <ul id="disks-list" class="disks"></ul>
+        <button id="disks-refresh" class="link-btn" type="button" data-i18n="mixer.refresh"></button>
+      </div>
+    </section>
+
+    <section id="x-dust" data-tab="control" data-cat="control" data-module="dust" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.dust.name"></h2>
+      <div class="card">
+        <p id="dust-state" class="big-state is-note" role="status"></p>
+        <p id="dust-detail" class="detail" hidden></p>
+        <p id="dust-hint" class="detail" data-i18n="dust.hint" hidden></p>
+        <p id="dust-last" class="detail" hidden></p>
+        <button id="dust-done" class="pill wide" type="button" data-i18n="dust.done"></button>
+      </div>
+    </section>
+
+    <section id="x-startup" data-tab="control" data-cat="control" data-module="startup" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.startup.name"></h2>
+      <div class="card">
+        <p id="startup-state" class="detail first"></p>
+        <ul id="startup-list" class="tasks"></ul>
+        <button id="startup-refresh" class="link-btn" type="button" data-i18n="mixer.refresh"></button>
+      </div>
+    </section>
+
+    <section id="x-pc-info" data-tab="control" data-cat="control" data-module="pc-info" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.pc_info.name"></h2>
+      <div class="card">
+        <p id="pcinfo-host" class="np-title"></p>
+        <dl id="pcinfo-list" class="kv-list"></dl>
+        <p id="pcinfo-reboot" class="warn-line" data-i18n="pc_info.reboot" hidden></p>
+        <button id="pcinfo-refresh" class="link-btn" type="button" data-i18n="mixer.refresh"></button>
+      </div>
+    </section>
+
+    <section id="x-profils" data-tab="control" data-cat="control" data-module="profils" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.profils.name"></h2>
+      <div class="card">
+        <div id="pf-list" class="pf-list"></div>
+        <p id="pf-empty" class="detail empty-state" data-i18n="profils.empty_phone" hidden></p>
+      </div>
+    </section>
+
+    <section id="x-power-plan" data-tab="control" data-cat="control" data-module="power-plan" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.power_plan.name"></h2>
+      <div class="card">
+        <p id="pp-state" class="detail first" role="status"></p>
+        <div id="pp-list" class="chips"></div>
+      </div>
+    </section>
+
+    <section id="x-keep-awake" data-tab="control" data-cat="control" data-module="keep-awake" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.keep_awake.name"></h2>
+      <div id="awake-card" class="card awake">
+        <p id="awake-state" class="big-state"></p>
+        <div class="three-btn">
+          <button class="pill ghost" type="button" data-awake="1" data-i18n="keep_awake.h1"></button>
+          <button class="pill ghost" type="button" data-awake="3" data-i18n="keep_awake.h3"></button>
+          <button class="pill ghost" type="button" data-awake="0" data-i18n="keep_awake.forever"></button>
+        </div>
+        <label class="check-row"><input id="awake-screen" type="checkbox"> <span data-i18n="keep_awake.screen"></span></label>
+        <button id="awake-stop" class="pill wide" type="button" data-i18n="keep_awake.stop" hidden></button>
+      </div>
+    </section>
+
+    <section id="x-night" data-tab="control" data-cat="control" data-module="night" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.night.name"></h2>
+      <div class="card">
+        <p id="night-state" class="detail first"></p>
+        <button id="night-now" class="pill wide" type="button" data-i18n="night.now"></button>
+      </div>
+    </section>
+    <section id="x-soundboard" data-tab="audio" data-cat="audio" data-module="soundboard" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.soundboard.name"></h2>
+      <div class="card">
+        <p id="sb-empty" class="detail first" data-i18n="soundboard.empty"></p>
+        <div id="sb-grid" class="sb-grid"></div>
+        <button id="sb-stop" class="pill wide ghost" type="button" data-i18n="soundboard.stop" hidden></button>
+      </div>
+    </section>
+    <section id="x-timer" data-tab="control" data-cat="control" data-module="timer" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.timer.name"></h2>
+      <div class="card">
+        <div id="timer-running" hidden><ul id="timer-list" class="timer-list"></ul></div>
+        <div id="timer-setup">
+          <p id="timer-done" class="ok-line" hidden></p>
+          <input id="timer-name" type="text" maxlength="40" autocomplete="off" data-i18n-placeholder="timer.name_placeholder">
+          <div class="four-btn">
+            <button class="pill ghost" type="button" data-timer="5">5 min</button>
+            <button class="pill ghost" type="button" data-timer="10">10 min</button>
+            <button class="pill ghost" type="button" data-timer="15">15 min</button>
+            <button class="pill ghost" type="button" data-timer="30">30 min</button>
+          </div>
+          <div class="inline-form">
+            <input id="timer-minutes" type="number" inputmode="numeric" min="1" max="600" data-i18n-placeholder="timer.minutes_placeholder">
+            <button id="timer-go" class="pill" type="button" data-i18n="timer.start"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="x-message" data-tab="control" data-cat="control" data-module="message" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.message.name"></h2>
+      <div class="card">
+        <div id="message-ready" class="chips"></div>
+        <textarea id="message-text" rows="3" maxlength="280" autocomplete="off" data-i18n-placeholder="message.placeholder"></textarea>
+        <p id="message-count" class="detail counter" aria-hidden="true">0 / 280</p>
+        <button id="message-send" class="pill wide" type="button" data-i18n="message.send"></button>
+      </div>
+    </section>
+
+    <section id="x-recycle-bin" data-tab="control" data-cat="control" data-module="recycle-bin" data-extra hidden>
+      <h2 class="section-title" data-i18n="module.recycle_bin.name"></h2>
+      <div class="card">
+        <p id="bin-state" class="detail first"></p>
+        <button id="bin-empty" class="pill wide danger-fill" type="button" data-i18n="recycle_bin.empty"></button>
+      </div>
+    </section>
+
+    <section id="media" data-tab="audio" data-cat="audio" data-module="media" hidden>
+      <h2 class="section-title" data-i18n="section.media"></h2>
+      <div class="media-row">
+        <button class="round" type="button" data-media="volume_down" data-i18n-label="media.volume_down"><svg><use href="#i-vol-down"/></svg></button>
+        <button class="round" type="button" data-media="mute" data-i18n-label="media.mute"><svg><use href="#i-mute"/></svg></button>
+        <button class="round" type="button" data-media="volume_up" data-i18n-label="media.volume_up"><svg><use href="#i-vol-up"/></svg></button>
+      </div>
+      <div class="media-row">
+        <button class="round" type="button" data-media="previous" data-i18n-label="media.previous"><svg><use href="#i-prev"/></svg></button>
+        <button class="round big" type="button" data-media="play_pause" data-i18n-label="media.play_pause"><svg><use href="#i-play"/></svg></button>
+        <button class="round" type="button" data-media="next" data-i18n-label="media.next"><svg><use href="#i-next"/></svg></button>
+      </div>
+    </section>
+
+    <section id="mixer" data-tab="audio" data-cat="audio" data-module="mixer" hidden>
+      <h2 class="section-title" data-i18n="section.mixer"></h2>
+      <div class="card mixer">
+        <label class="mixer-output">
+          <span class="detail" data-i18n="mixer.output"></span>
+          <select id="mixer-output"></select>
+        </label>
+        <div id="mixer-list" class="mixer-list"></div>
+        <button id="mixer-refresh" class="pill ghost mixer-refresh" type="button" data-i18n="mixer.refresh"></button>
+      </div>
+    </section>
+
+    <section id="screen" data-tab="control" data-cat="control" data-module="screen" hidden>
+      <h2 class="section-title" data-i18n="section.screen"></h2>
+      <div class="tiles">
+        <button id="screen-capture" class="tile" type="button"><svg><use href="#i-screen"/></svg><span data-i18n="screen.capture"></span></button>
+        <button id="screen-off" class="tile" type="button"><svg><use href="#i-screen-off"/></svg><span data-i18n="screen.off"></span></button>
+      </div>
+      <div id="screen-view" class="card screen-view" hidden>
+        <div id="screen-pick" class="chips"></div>
+        <p id="screen-black" class="warn-line" data-i18n="screen.black" hidden></p>
+        <button id="screen-full" class="pill ghost wide" type="button" data-i18n="screen.full"></button>
+        <div id="screen-frame" class="screen-frame"><img id="screen-image" alt="" data-i18n-label="screen.image_label"></div>
+        <p id="screen-time" class="detail"></p>
+        <div class="clip-actions">
+          <button id="screen-share" class="pill ghost" type="button" data-i18n="screen.share" hidden></button>
+          <button id="screen-again" class="pill" type="button" data-i18n="screen.again"></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="settings-copy" data-tab="settings" data-module="settings-copy" hidden>
+      <h2 class="section-title" data-i18n="module.settings_copy.name"></h2>
+      <div class="card clip">
+        <p id="copy-state" class="detail"></p>
+        <button id="copy-send" class="pill wide" type="button" data-i18n="copy.send" disabled></button>
+      </div>
+    </section>
+
+    <section id="alerts" data-tab="settings" data-module="alerts" hidden>
+      <h2 class="section-title" data-i18n="module.alerts.name"></h2>
+      <div id="alerts-card" class="card alerts" aria-live="polite">
+        <p id="alerts-state" class="big-state" hidden></p>
+        <p id="alerts-note" class="detail first" hidden></p>
+        <div id="alerts-guide"></div>
+        <button id="alerts-enable" class="pill wide" type="button" data-i18n="alerts.enable" hidden></button>
+        <div id="alerts-on" hidden>
+          <button id="alerts-test" class="pill wide" type="button" data-i18n="alerts.test"></button>
+          <button id="alerts-stop" class="link-btn" type="button" data-i18n="alerts.stop"></button>
+          <h3 class="alerts-title" data-i18n="alerts.history"></h3>
+          <ul id="alerts-history" class="tasks"></ul>
+          <p id="alerts-empty" class="detail first empty-state" data-i18n="alerts.history_empty" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="files" data-tab="files" data-cat="files" data-module="files" hidden>
+      <h2 class="section-title" data-i18n="section.files"></h2>
+      <div class="card clip">
+        <div id="files-offer" class="files-offer" hidden>
+          <p class="offer-title" data-i18n="files.offer_title"></p>
+          <p id="files-offer-name" class="offer-name"></p>
+          <div id="files-offer-bar" class="bar" hidden><div id="files-offer-fill"></div></div>
+          <div id="files-offer-actions" class="clip-actions">
+            <button id="files-offer-no" class="pill ghost" type="button" data-i18n="files.offer_refuse"></button>
+            <button id="files-offer-yes" class="pill" type="button" data-i18n="files.offer_receive"></button>
+          </div>
+          <button id="files-offer-save" class="pill wide" type="button" hidden></button>
+        </div>
+        <p id="files-offer-more" class="detail" hidden></p>
+        <p id="files-where" data-part="hint" data-part-label="gear.part.hint" class="detail" data-i18n="files.hint"></p>
+        <input id="files-input" type="file" multiple hidden>
+        <button id="files-pick" class="pill wide" type="button" data-i18n="files.pick_phone"></button>
+        <p id="files-stay" class="warn-line" role="status" data-i18n="files.stay" hidden></p>
+        <ul id="files-progress" class="files-progress"></ul>
+        <button id="files-clear" class="link-btn" type="button" data-i18n="files.clear" hidden></button>
+        <div id="search-box" class="search-box" hidden>
+          <h3 class="search-title" data-i18n="search.title"></h3>
+          <form id="search-form" class="search-form" role="search">
+            <input id="search-input" type="search" maxlength="100" autocomplete="off" enterkeyhint="search" data-i18n-placeholder="search.placeholder" data-i18n-label="search.label">
+            <button id="search-go" class="pill" type="submit" data-i18n="search.go"></button>
+          </form>
+          <p id="search-msg" class="detail" role="status"></p>
+          <div id="search-kinds" class="chips"></div>
+          <ul id="search-results" class="search-results"></ul>
+        </div>
+        <p id="search-off" data-part="hint" data-part-label="gear.part.hint" class="detail" data-i18n="search.off" hidden></p>
+      </div>
+    </section>
+
+    <section id="clipboard" data-tab="files" data-cat="files" data-module="clipboard" hidden>
+      <h2 class="section-title" data-i18n="section.clipboard"></h2>
+      <div class="card clip">
+        <label for="clip-text" class="detail" data-i18n="clipboard.hint"></label>
+        <textarea id="clip-text" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-placeholder="clipboard.placeholder"></textarea>
+        <div class="clip-actions">
+          <button id="clip-get" class="pill ghost" type="button" data-i18n="clipboard.get"></button>
+          <button id="clip-send" class="pill ghost" type="button" data-i18n="clipboard.send_text"></button>
+        </div>
+        <button id="clip-paste" class="pill wide" type="button" data-i18n="clipboard.paste_send"></button>
+        <button id="clip-open" class="pill ghost clip-open" type="button" data-i18n="clipboard.open" hidden></button>
+      </div>
+    </section>
+    <section id="about" data-tab="settings" hidden>
+      <div class="card set-card">
+      <h2 data-i18n="settings.tab.general"></h2>
+      <label class="field-row">
+        <span><strong data-i18n="settings.lang"></strong><small data-i18n="settings.lang_hint"></small></span>
+        <select id="lang-pick">
+          <option value="auto" data-i18n="settings.lang_auto"></option>
+          <option value="fr">Français</option>
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="de">Deutsch</option>
+          <option value="it">Italiano</option>
+          <option value="pt">Português</option>
+          <option value="nl">Nederlands</option>
+          <option value="pl">Polski</option>
+          <option value="ja">日本語</option>
+        </select>
+      </label>
+      <label class="check-row switch-row">
+        <input id="pending-on" type="checkbox">
+        <span><strong data-i18n="settings.pending"></strong><small data-i18n="settings.pending_hint"></small></span>
+      </label>
+      <label class="check-row switch-row">
+        <input id="confirm-toasts" type="checkbox" checked>
+        <span><strong data-i18n="settings.confirm_toasts"></strong><small data-i18n="settings.confirm_toasts_hint"></small></span>
+      </label>
+      <label class="check-row switch-row">
+        <input id="tips-on" type="checkbox">
+        <span><strong data-i18n="tips.setting"></strong><small data-i18n="tips.setting_hint"></small></span>
+      </label>
+      <label class="check-row switch-row">
+        <input id="eco-mode" type="checkbox">
+        <span><strong data-i18n="settings.eco"></strong><small data-i18n="settings.eco_hint"></small></span>
+      </label>
+      </div>
+      <div class="card set-card">
+      <h2 data-i18n="settings.tab.look"></h2>
+      <label class="field-row">
+        <span><strong data-i18n="settings.scheme"></strong><small data-i18n="settings.scheme_hint"></small></span>
+        <select id="scheme-pick">
+          <option value="auto" data-i18n="settings.scheme_auto"></option>
+          <option value="light" data-i18n="settings.scheme_light"></option>
+          <option value="dark" data-i18n="settings.scheme_dark"></option>
+        </select>
+      </label>
+      <label class="check-row switch-row">
+        <input id="one-hand" type="checkbox">
+        <span><strong data-i18n="settings.one_hand"></strong><small data-i18n="settings.one_hand_hint"></small></span>
+      </label>
+      <label class="check-row switch-row">
+        <input id="swipe-tabs" type="checkbox">
+        <span><strong data-i18n="settings.swipe"></strong><small data-i18n="settings.swipe_hint"></small></span>
+      </label>
+      <label class="check-row switch-row">
+        <input id="layout-follow" type="checkbox">
+        <span><strong data-i18n="layout.follow"></strong><small data-i18n="layout.follow_hint"></small></span>
+      </label>
+      <button id="set-favs" class="pill wide ghost" type="button" data-i18n="settings.favs"></button>
+      </div>
+      <div class="card set-card">
+      <h2 data-i18n="sounds.title"></h2>
+      <label class="check-row switch-row">
+        <input id="sounds-on" type="checkbox">
+        <span><strong data-i18n="sounds.title"></strong><small data-i18n="sounds.hint"></small></span>
+      </label>
+      <button id="sounds-listen" class="pill ghost small" type="button" data-i18n="sounds.listen"></button>
+      <label class="check-row switch-row">
+        <span><strong data-i18n="sounds.pack_label"></strong></span>
+        <select id="sounds-pack"></select>
+      </label>
+      </div>
+      <div class="card set-card">
+      <h2 data-i18n="settings.tab.safety"></h2>
+      <label class="check-row switch-row">
+        <input id="hold-on" type="checkbox">
+        <span><strong data-i18n="settings.hold"></strong><small data-i18n="settings.hold_hint"></small></span>
+      </label>
+      <label class="check-row switch-row">
+        <input id="quicknote-on" type="checkbox">
+        <span><strong data-i18n="settings.quicknote"></strong><small data-i18n="settings.quicknote_hint"></small></span>
+      </label>
+      </div>
+      <div class="card set-card">
+      <h2 data-i18n="tabs.settings_title"></h2>
+      <p id="about-version" class="detail first"></p>
+      <button id="about-tour" class="pill wide ghost" type="button" data-i18n="settings.tour"></button>
+      <button id="about-codex" class="pill wide" type="button" data-i18n="codex.open"></button>
+      </div>
+    </section>
+  </main>
+  <div id="drawer-back" class="drawer-back"></div>
+  <nav id="drawer" class="drawer" data-i18n-label="tabs.menu">
+    <div class="drawer-head">
+      <img src="icons/icon-192.png" alt="" class="logo" width="44" height="44">
+      <strong>Kontrol</strong>
+    </div>
+    <ul id="drawer-tabs" class="drawer-tabs"></ul>
+    <button id="drawer-codex" class="drawer-item" type="button"><svg aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="codex.open"></span></button>
+  </nav>
+  <div id="pending-bar" class="pending-bar" role="status" hidden>
+    <span id="pending-text"></span>
+    <button id="pending-cancel" class="pill small ghost" type="button" data-i18n="pending.cancel"></button>
+  </div>
+  <nav id="fav-bar" class="fav-bar" data-i18n-label="favs.bar" hidden></nav>
+  <nav id="tabbar" class="tabbar" data-i18n-label="tabs.bar" hidden></nav>
+
+
+  <!-- L'écran Live : dessiné par live.js (commun avec le PC). -->
+  <section id="live" class="live-screen" role="dialog" aria-modal="true" data-i18n-label="live.open" hidden></section>
+
+  <dialog id="confirm" class="sheet">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-body"></p>
+      <div class="sheet-actions">
+        <button value="no" class="pill ghost" data-i18n="confirm.cancel"></button>
+        <button value="yes" id="confirm-yes" class="pill danger-fill"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="faceid" class="sheet">
+    <h2 id="faceid-title"></h2>
+    <p id="faceid-body"></p>
+    <div class="sheet-actions">
+      <button id="faceid-no" class="pill ghost" type="button" data-i18n="confirm.cancel"></button>
+      <button id="faceid-yes" class="pill" type="button" data-i18n="faceid.confirm.yes"></button>
+    </div>
+  </dialog>
+
+  <section id="codex" class="codex-sheet" role="dialog" aria-modal="true" aria-labelledby="codex-title" hidden>
+    <div class="codex-sheet-in">
+      <div class="codex-bar">
+        <h2 id="codex-title" data-i18n="codex.title"></h2>
+        <button id="codex-close" class="icon-btn" type="button" data-i18n-label="codex.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <label class="codex-search">
+        <svg aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="codex-q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" data-i18n-placeholder="codex.placeholder" data-i18n-label="codex.placeholder">
+        <button id="codex-clear" class="codex-clear" type="button" data-i18n-label="codex.clear" hidden><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </label>
+      <p id="codex-examples" class="codex-examples"></p>
+      <div id="codex-found" class="card" hidden>
+        <p id="codex-count" class="codex-count" role="status"></p>
+        <ul id="codex-results" class="codex-list"></ul>
+      </div>
+      <div id="codex-app" class="card" hidden>
+        <h3 class="section-title" data-i18n="codex.in_app"></h3>
+        <ul id="codex-app-list" class="codex-list"></ul>
+      </div>
+      <div id="codex-home">
+        <h3 class="section-title" data-i18n="codex.guides"></h3>
+        <div class="card"><ul id="codex-guides" class="codex-list"></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="scanner" class="scanner" hidden>
+    <video id="scanner-video" playsinline muted></video>
+    <p id="scanner-hint" class="scanner-hint" data-i18n="copy.scan_hint"></p>
+    <button id="scanner-cancel" class="pill ghost" type="button" data-i18n="confirm.cancel"></button>
+  </div>
+
+  <div id="pull" class="pull" aria-hidden="true"></div>
+  <p id="toast-prev" class="toast toast-prev" aria-hidden="true" hidden></p>
+  <div id="toast" class="toast" role="status" hidden>
+    <p id="toast-text"></p>
+    <button id="toast-action" class="pill" type="button" hidden></button>
+    <details id="toast-details" hidden><summary data-i18n="error.details"></summary><small id="toast-code"></small></details>
+  </div>
+  <dialog id="press-menu" class="sheet press-sheet" aria-labelledby="press-title">
+      <p id="press-title" class="press-title"></p>
+      <button id="press-help" class="pill wide" type="button" data-i18n="press.help"></button>
+      <button id="press-gear" class="pill wide ghost" type="button" data-i18n="press.gear"></button>
+      <button id="press-close" class="pill wide ghost" type="button" data-i18n="press.close"></button>
+  </dialog>
+</body>
+</html>
