@@ -15,7 +15,7 @@ const isEco = () => {
 };
 document.documentElement.classList.toggle("eco", isEco());
 // Version de cette page : doit être celle de l'appli du PC (un test le vérifie).
-const PAGE_VERSION = "1.0.1";
+const PAGE_VERSION = "1.0.2";
 // Une seule recharge par version annoncée, jamais de boucle.
 const RELOADED_FOR_KEY = "kontrol.reloaded_for";
 
