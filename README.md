@@ -24,9 +24,14 @@ Kontrol est une petite appli indépendante : Windows ne la connaît pas encore, 
 
    ![SmartScreen, étape 2 : cliquer sur Exécuter quand même](images/smartscreen-2.png)
 
-## Tailscale
+## Essayer sans installer
 
-Kontrol relie ton téléphone à ton PC grâce à [Tailscale](https://tailscale.com/download) (gratuit pour un usage personnel). Il faut l'installer sur le PC et sur le téléphone. Pas de panique : l'assistant de démarrage de Kontrol te guide pas à pas.
+La [démo en ligne](https://bounsia.github.io/kontrol-releases/demo/) montre Kontrol sur ton téléphone, avec un faux PC en face. Rien n'est réel, rien n'est envoyé.
+
+## Relier ton téléphone
+
+- **Chez toi** : sur un nouveau PC, le téléphone se relie par le Wi-Fi, sans rien d'autre à installer. L'assistant de Kontrol te guide.
+- **Dehors, en 4G** : il faut [Tailscale](https://tailscale.com/download) (gratuit pour un usage personnel), sur le PC et sur le téléphone.
 
 ## Mises à jour
 
@@ -78,9 +83,14 @@ Kontrol is a small independent app that Windows does not know yet, so SmartScree
 
    ![SmartScreen, step 2: click Run anyway](images/smartscreen-2.png)
 
-## Tailscale
+## Try it without installing
 
-Kontrol connects your phone to your PC through [Tailscale](https://tailscale.com/download) (free for personal use). It must be installed on both the PC and the phone. Don't worry: Kontrol's setup assistant walks you through it.
+The [online demo](https://bounsia.github.io/kontrol-releases/demo/) shows Kontrol on your phone with a pretend PC. Nothing is real, nothing is sent.
+
+## Link your phone
+
+- **At home**: on a new PC, the phone links over Wi-Fi, with nothing else to install. Kontrol's assistant guides you.
+- **Away from home, on 4G**: you need [Tailscale](https://tailscale.com/download) (free for personal use) on the PC and on the phone.
 
 ## Updates
 
