@@ -37,7 +37,8 @@
 
   function render() {
     const all = load();
-    const today = all.filter((x) => new Date(x.at).toDateString() === new Date().toDateString() && usable(x)).reverse();
+    // Verrouillé : ni les noms ni les heures ne restent dans la page.
+    const today = !session ? [] : all.filter((x) => new Date(x.at).toDateString() === new Date().toDateString() && usable(x)).reverse();
     $("x-today").hidden = !session || !today.length;
     $("today-list").replaceChildren(
       ...today.slice(0, 20).map((x) => {
@@ -66,7 +67,7 @@
     const x = best && all.find((y) => keyOf(y) === best);
     const button = $("suggest");
     button.hidden = !session || !x || localStorage.getItem(OFF) === "1";
-    if (button.hidden) return;
+    if (button.hidden) return void (button.textContent = "");
     button.textContent = t("suggest.usual", { name: name(x) });
     button.onclick = () => redo(x, button);
   }

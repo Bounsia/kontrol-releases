@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffc857">
+  <title>Kontrol : démo</title>
+  <link rel="icon" href="favicon-32.png">
+  <link rel="stylesheet" href="page.css">
+  <script src="textes.js" defer></script>
+  <script src="page.js" defer></script>
+</head>
+<body>
+  <header id="bandeau">
+    <strong data-demo="bandeau">Démo, rien n'est réel</strong>
+    <a id="telecharger" href="https://github.com/Bounsia/kontrol-releases/releases" target="_blank" rel="noopener noreferrer" data-demo="telecharger">Télécharger</a>
+  </header>
+  <main>
+    <aside>
+      <h1 data-demo="titre"></h1>
+      <p data-demo="cote_jeu"></p>
+      <p data-demo="cote_vie"></p>
+    </aside>
+    <div id="telephone">
+      <p id="attente" role="status" data-demo="chargement"></p>
+      <!-- Sans « allow-same-origin » : ce qui est dedans n'a pas d'adresse, donc
+           pas la mémoire de la vraie appli, qui vit sur le même site. -->
+      <iframe id="cadre" title="Kontrol" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"></iframe>
+    </div>
+  </main>
+  <noscript>La démo a besoin de JavaScript. / The demo needs JavaScript.</noscript>
+</body>
+</html>

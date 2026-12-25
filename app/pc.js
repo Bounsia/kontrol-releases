@@ -332,6 +332,7 @@ async function renderLaunchers() {
 
 // ---------- affichage selon les modules activés ----------
 function showPairing() {
+  session = null;
   hideApp();
   // Plus relié : on oublie la disposition gardée pour l'ouverture rapide.
   try {

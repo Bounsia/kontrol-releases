@@ -44,6 +44,7 @@
   <script src="textes.js" defer></script>
   <script src="twitch-tel.js" defer></script>
   <script src="gear.js" defer></script>
+  <script src="sante.js" defer></script>
   <script src="tabs.js" defer></script>
   <script src="confort.js" defer></script>
   <script src="home.js" defer></script>
@@ -62,6 +63,7 @@
   <script src="soulever.js" defer></script>
   <script src="cette-nuit.js" defer></script>
   <script src="lecture.js" defer></script>
+  <script src="lieu.js" defer></script>
   <script src="quotidien.js" defer></script>
   <script src="quotidien-tel.js" defer></script>
 </head>
@@ -101,6 +103,7 @@
     <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
     <symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-health" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
     <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
@@ -177,6 +180,18 @@
 
     <p id="pc-reload" class="detail pc-note" data-i18n="phone_update.reload" hidden></p>
     <p id="pc-update" class="detail pc-note" data-i18n="phone_update.pending" hidden></p>
+
+    <section id="x-where" data-tab="home" data-extra class="card where" aria-labelledby="where-title" hidden>
+      <div class="where-now">
+        <svg class="where-icon" aria-hidden="true"><use id="where-icon" href="#i-home"/></svg>
+        <div><h2 id="where-title"></h2><p id="where-sub" class="detail"></p></div>
+        <button id="where-close" class="icon-btn" type="button" data-i18n-label="where.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="where-out" class="where-out">
+        <p id="where-out-text"></p>
+        <button id="where-go" class="pill small" type="button"></button>
+      </div>
+    </section>
 
     <section id="x-tips" data-tab="home" hidden>
       <h2 class="section-title" data-i18n="tips.title"></h2>
@@ -658,23 +673,12 @@
       </div>
     </section>
 
-    <section id="x-dust" data-tab="control" data-cat="control" data-module="dust" data-extra hidden>
-      <h2 class="section-title" data-i18n="module.dust.name"></h2>
+    <section id="x-sante" data-tab="control" data-cat="control" data-extra hidden>
+      <h2 class="section-title" data-i18n="health.title"></h2>
       <div class="card">
-        <p id="dust-state" class="big-state is-note" role="status"></p>
-        <p id="dust-detail" class="detail" hidden></p>
-        <p id="dust-hint" class="detail" data-i18n="dust.hint" hidden></p>
-        <p id="dust-last" class="detail" hidden></p>
-        <button id="dust-done" class="pill wide" type="button" data-i18n="dust.done"></button>
-      </div>
-    </section>
-
-    <section id="x-startup" data-tab="control" data-cat="control" data-module="startup" data-extra hidden>
-      <h2 class="section-title" data-i18n="module.startup.name"></h2>
-      <div class="card">
-        <p id="startup-state" class="detail first"></p>
-        <ul id="startup-list" class="tasks"></ul>
-        <button id="startup-refresh" class="link-btn" type="button" data-i18n="mixer.refresh"></button>
+        <p id="sante-dust" class="big-state is-note" role="status" data-module="dust" data-extra hidden></p>
+        <p id="sante-apps" class="detail" data-module="startup" data-extra hidden></p>
+        <button id="sante-open" class="pill wide" type="button" data-i18n="health.open"></button>
       </div>
     </section>
 
@@ -1250,6 +1254,42 @@
       <button id="faceid-yes" class="pill" type="button" data-i18n="faceid.confirm.yes"></button>
     </div>
   </dialog>
+
+  <section id="sante" class="codex-sheet" role="dialog" aria-modal="true" aria-labelledby="sante-title" hidden>
+    <div class="codex-sheet-in">
+      <div class="codex-bar">
+        <h2 id="sante-title" data-i18n="health.title"></h2>
+        <button id="sante-close" class="icon-btn" type="button" data-i18n-label="health.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <p id="sante-reboot" class="card sante-reboot" data-i18n="tonight.offer" hidden></p>
+      <div id="sante-dust-part" class="card" data-module="dust" data-extra hidden>
+        <h3 data-i18n="module.dust.name"></h3>
+        <p id="dust-state" class="big-state" role="status"></p>
+        <p id="dust-why" class="detail" hidden></p>
+        <p id="dust-detail" class="detail" hidden></p>
+        <div id="sante-curve" class="sante-curve" hidden></div>
+        <dl id="sante-values" class="sante-values" hidden>
+          <div><dt data-i18n="health.before"></dt><dd id="sante-before"></dd></div>
+          <div><dt id="sante-days"></dt><dd id="sante-now"></dd></div>
+        </dl>
+        <p id="sante-no-curve" class="detail" hidden></p>
+        <p id="dust-hint" class="detail" data-i18n="dust.hint" hidden></p>
+        <p id="dust-last" class="detail" hidden></p>
+        <button id="dust-done" class="pill wide" type="button" data-i18n="dust.done"></button>
+      </div>
+      <div class="card" data-module="startup" data-extra hidden>
+        <h3 data-i18n="health.startup"></h3>
+        <p class="detail" data-i18n="health.hungry"></p>
+        <p id="startup-state" class="detail"></p>
+        <ul id="startup-list" class="tasks"></ul>
+        <button id="startup-refresh" class="link-btn" type="button" data-i18n="mixer.refresh"></button>
+      </div>
+      <div id="sante-disks" class="card" hidden>
+        <h3 data-i18n="module.disks.name"></h3>
+        <dl id="sante-disks-list" class="kv-list"></dl>
+      </div>
+    </div>
+  </section>
 
   <section id="codex" class="codex-sheet" role="dialog" aria-modal="true" aria-labelledby="codex-title" hidden>
     <div class="codex-sheet-in">

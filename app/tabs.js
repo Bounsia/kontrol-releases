@@ -250,10 +250,12 @@
       if (!layout || typeof layout !== "object" || !Number.isInteger(layout.rev)) return false;
       localStorage.setItem(LAYOUT_LAST, JSON.stringify(layout));
       if (!force && String(layout.rev) === localStorage.getItem(LAYOUT_REV)) return false;
-      const order = strList(layout.order);
-      localStorage.setItem(PINS_KEY, JSON.stringify(strList(layout.pins)));
+      // Un rangement d'avant « Santé du PC » garde les noms de ses deux cartes.
+      const { moved } = window.kontrolSante;
+      const order = moved(strList(layout.order));
+      localStorage.setItem(PINS_KEY, JSON.stringify(moved(strList(layout.pins))));
       localStorage.setItem(ORDER_KEY, JSON.stringify(order));
-      localStorage.setItem(OFF_KEY, JSON.stringify(strList(layout.hidden)));
+      localStorage.setItem(OFF_KEY, JSON.stringify(moved(strList(layout.hidden), true)));
       localStorage.setItem(TABS_KEY, JSON.stringify(strList(layout.tabs)));
       localStorage.setItem(LAYOUT_REV, String(layout.rev));
       Gear.applyOrder(main, order);

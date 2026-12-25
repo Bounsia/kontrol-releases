@@ -983,6 +983,8 @@ async function refreshDisks() {
 // ---------- Dépoussiérage ----------
 async function refreshDust(s) {
   s ??= await callModule("dust", "status");
+  // Au téléphone : la vue « Santé du PC » (sante.js), avec sa courbe.
+  if (window.kontrolSante) return window.kontrolSante.dust(s);
   const show = (id, text) => {
     $(id).textContent = text;
     $(id).hidden = !text;
@@ -1002,8 +1004,11 @@ async function refreshDust(s) {
 }
 
 // ---------- Démarrage de Windows ----------
+/** Sous 1 Go, en Mo : « 0 Go de mémoire » serait faux. */
+const memorySize = (bytes) => (bytes >= 1024 ** 3 ? formatBytes(bytes) : `${Math.max(1, Math.round(bytes / 1024 ** 2)).toLocaleString(lang())} ${lang() === "fr" ? "Mo" : "MB"}`);
 async function refreshStartup(s) {
   s ??= await callModule("startup", "list");
+  window.kontrolSante?.startup(s);
   const on = s.apps.filter((a) => a.enabled);
   $("startup-state").textContent = on.length ? t("startup.state", { n: on.length, free: on.filter((a) => !a.locked).length }) : t("startup.none");
   syncRows(
@@ -1029,19 +1034,21 @@ async function refreshStartup(s) {
         }
       });
       const row = el("li", { className: "task" }, el("div", { className: "task-info" }, el("span", { className: "task-name" }), el("span", { className: "sub" })));
-      if (!a.locked) row.append(el("label", { className: "check-row startup-switch" }, box));
+      // Au téléphone, un programme verrouillé montre son interrupteur, bloqué.
+      if (a.locked) Object.assign(box, { checked: a.enabled, disabled: true });
+      if (!a.locked || window.kontrolSante) row.append(el("label", { className: "check-row startup-switch" }, box));
       return row;
     },
     (row, a) => {
       row.querySelector(".task-name").textContent = a.label;
       row.querySelector(".sub").textContent = [
-        a.locked ? t(`startup.locked.${a.locked}`) : a.enabled ? "" : t("startup.is_off"),
-        a.memory ? t("startup.memory", { size: formatBytes(a.memory) }) : "",
+        a.locked ? t(a.for_kontrol ? "startup.locked.kontrol" : `startup.locked.${a.locked}`) : a.enabled ? "" : t("startup.is_off"),
+        a.memory ? t("startup.memory", { size: memorySize(a.memory) }) : t("startup.memory_unknown"),
       ]
         .filter(Boolean)
         .join(" · ");
       const box = row.querySelector("input");
-      if (box && !box.disabled) box.checked = a.enabled;
+      if (box && (a.locked || !box.disabled)) box.checked = a.enabled;
     },
   );
 }

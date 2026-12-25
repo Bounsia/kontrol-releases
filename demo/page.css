@@ -1,0 +1,65 @@
+/* Autour de la démo : le bandeau, toujours là, et le téléphone. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #0b1530;
+  color: #eef3ff;
+  font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+#bandeau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .35rem max(.9rem, env(safe-area-inset-right)) .35rem max(.9rem, env(safe-area-inset-left));
+  background: #ffc857;
+  color: #1c1503;
+  line-height: 1.25;
+}
+#telecharger {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: #1c1503;
+  color: #fff;
+  font-weight: 650;
+  text-decoration: none;
+}
+#telecharger:focus-visible { outline: 3px solid #2f6bea; outline-offset: 2px; }
+main { min-height: 0; }
+aside { display: none; }
+#telephone { position: relative; height: 100%; }
+#attente { position: absolute; inset: 40% 1rem auto; margin: 0; text-align: center; }
+#attente[hidden] { display: none; }
+#cadre { position: relative; display: block; width: 100%; height: 100%; border: 0; }
+noscript { position: fixed; inset: 40% 1rem auto; text-align: center; }
+
+/* Grand écran : un téléphone tout simple, et trois phrases à côté. */
+@media (min-width: 700px) and (min-height: 480px) {
+  main { display: flex; align-items: center; justify-content: center; gap: 4rem; padding: 1.25rem; }
+  #telephone {
+    flex: none;
+    width: 410px;
+    height: 100%;
+    max-height: 864px;
+    border: 10px solid #1d2746;
+    border-radius: 44px;
+    overflow: hidden;
+    background: #0b1530;
+    box-shadow: 0 0 0 2px #38456f, 0 24px 60px #0008;
+  }
+  #cadre { border-radius: 34px; }
+}
+@media (min-width: 960px) and (min-height: 480px) {
+  aside { display: block; max-width: 24rem; }
+  aside h1 { margin: 0 0 1rem; font-size: 2rem; line-height: 1.2; text-wrap: balance; }
+  aside p { margin: 0 0 1rem; color: #c3cdea; }
+}

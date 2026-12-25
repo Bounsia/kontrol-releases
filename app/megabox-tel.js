@@ -43,10 +43,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
   MegaBoxView.start(view, 2500);
-  KontrolSounds.bind($("sounds-on"), $("sounds-listen"), $("sounds-pack"));
+  stringsReady.then(() => KontrolSounds.bind($("sounds-on"), $("sounds-listen"), $("sounds-pack")));
   KontrolSucces.start({ call: (action, args = {}) => callModule("succes", action, args), box: $("x-succes"), pc: false });
   KontrolSucces.hit("premier_contact");
-  KontrolTips.start({ card: $("x-tips"), text: $("tips-text"), more: $("tips-more"), next: $("tips-next"), toggle: $("tips-on"), stop: $("tips-stop") });
+  KontrolTips.start({ closed: () => !session, card: $("x-tips"), text: $("tips-text"), more: $("tips-more"), next: $("tips-next"), toggle: $("tips-on"), stop: $("tips-stop") });
 
   // Jeux du chat, menés depuis le téléphone (allumés sur le PC).
   const games = $("x-chatgames");

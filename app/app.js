@@ -15,12 +15,15 @@ const isEco = () => {
 };
 document.documentElement.classList.toggle("eco", isEco());
 // Version de cette page : doit être celle de l'appli du PC (un test le vérifie).
-const PAGE_VERSION = "1.1.0";
+const PAGE_VERSION = "1.1.1";
 // Une seule recharge par version annoncée, jamais de boucle.
 const RELOADED_FOR_KEY = "kontrol.reloaded_for";
 
 const $ = (id) => document.getElementById(id);
 let strings = {};
+// Tenue quand les textes sont chargés : rien ne doit s'écrire avant.
+let stringsLoaded;
+const stringsReady = new Promise((done) => (stringsLoaded = done));
 let modules = new Set();
 let statusTimer = null;
 
@@ -240,10 +243,14 @@ function hideApp() {
   document.body.classList.remove("chat-full");
   window.closeLive();
   window.kontrolNotesLock?.();
+  window.kontrolSante?.forget();
   closePending();
   showPending();
   stopStatusLoop();
   for (const id of ["status", "control", "launchers", "shortcuts", "mixer", "screen", "files", "media", "clipboard", "settings-copy", "league", "alerts", "panic-banner", "autoshutdown-banner"]) $(id).hidden = true;
+  $("later-banner").hidden = true;
+  window.kontrolToday?.();
+  $("x-tips").hidden = true;
   hidePowerCountdown();
   // Les alertes reçues non plus.
   clearAlerts();
@@ -543,6 +550,7 @@ async function loadStrings() {
   showPending();
   if (!wired) wireLangPick();
   wired = true;
+  stringsLoaded();
 }
 let wired = false;
 

@@ -44,7 +44,7 @@ const KontrolTips = (() => {
   async function show(step = 0) {
     if (!ui) return;
     const mine = ++turn;
-    if (read(KEY) !== "1" || onAir()) return void (ui.card.hidden = true);
+    if (read(KEY) !== "1" || onAir() || ui.closed?.()) return void (ui.card.hidden = true);
     const habit = ui.habit && (await ui.habit.read().catch(() => null));
     if (mine !== turn) return;
     if (habit?.busy) return void (ui.card.hidden = true);
@@ -78,7 +78,7 @@ const KontrolTips = (() => {
 
   return {
     /** `o` : { card, text, more, next, toggle (la case du réglage), stop,
-     *  why, habit: { read, set, open } (PC seulement) }. */
+     *  closed (vrai : appli verrouillée, rien ne se montre), why, habit: { read, set, open } (PC seulement) }. */
     start(o) {
       ui = o;
       o.next.addEventListener("click", () => show(1));
@@ -102,7 +102,7 @@ const KontrolTips = (() => {
 
   /** Relit seulement s'il faut la cacher, sans changer l'astuce affichée. */
   async function keep() {
-    const busy = onAir() || (ui.habit && (await ui.habit.read().catch(() => null))?.busy === true);
+    const busy = onAir() || ui.closed?.() || (ui.habit && (await ui.habit.read().catch(() => null))?.busy === true);
     if (busy) ui.card.hidden = true;
     else if (ui.card.hidden) show();
   }

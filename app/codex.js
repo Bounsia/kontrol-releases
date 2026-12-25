@@ -41,6 +41,7 @@ const CODEX_GUIDES = {
   appearance: { page: "settings" },
   succes: { page: "succes", module: "succes" },
   ios_shortcuts: { page: "phone" },
+  link_phone: { page: "phone" },
   bios_power_on: { page: "settings" },
   discreet: { page: "settings", act: "discreet" },
   notes: { module: "notes", page: "home" },

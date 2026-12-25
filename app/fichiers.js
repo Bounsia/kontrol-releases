@@ -488,6 +488,17 @@ async function receiveOffer(batch) {
   const offer = currentOffer;
   if (!offer) return;
   receiving = true;
+  // Face ID à chaque fichier proposé par le PC. Déjà donné : « Tout recevoir »,
+  // ou un fichier demandé d'ici (`agreed` ; absent : PC d'avant cette règle).
+  if (!batch && offer.agreed === false) {
+    try {
+      ({ batch } = await callModule("files", "receive_one", { id: offer.id, name: offer.name }));
+    } catch (e) {
+      receiving = false;
+      throw e; // refusé : le fichier reste proposé
+    }
+    if (currentOffer !== offer) return void (receiving = false);
+  }
   $("files-offer-actions").hidden = true;
   $("files-offer-bar").hidden = false;
   const fill = $("files-offer-fill");
@@ -730,5 +741,6 @@ function applyModules() {
   });
   // Les fonctions désactivées n'apparaissent pas du tout.
   $("control").hidden = !modules.has("power") && !modules.has("panic");
+  window.kontrolSante?.place();
   window.kontrolOnePlayer?.();
 }

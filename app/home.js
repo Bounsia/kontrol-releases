@@ -42,6 +42,7 @@
     screen: { icon: "i-screen", open: "#screen" },
     files: { icon: "i-folder", open: "#files" },
     live: { icon: "i-live", open: "#x-stream" },
+    health: { icon: "i-health", press: "#sante-open" },
     // La réponse s'affiche en grand, sur l'accueil comme sur le tableau.
     lag: { icon: "i-search", press: "#lag-ask", act: (from) => press(from, () => window.kontrolLagBig()) },
   };

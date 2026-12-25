@@ -149,6 +149,7 @@ async function enter() {
     mayEnable = new Set(may_enable ?? []);
     window.kontrolHome?.learn(home_at);
     rememberLayout(simple);
+    window.kontrolWhere?.know(home_at);
   } catch (e) {
     return handleError(e);
   }
@@ -169,6 +170,7 @@ async function enter() {
   loadExtras();
   flushQuickNotes().catch(() => {});
   showAlertCard();
+  KontrolTips.refresh();
   window.kontrolEntered?.();
   window.kontrolLook?.entered().catch(() => {});
 }
@@ -214,7 +216,7 @@ window.closeLive = () => {
 /** Le live vient de démarrer : l'écran Live s'ouvre tout seul, une fois par live. */
 window.autoOpenLive = (s) => {
   if (!session || s?.prefs?.auto_live_screen !== true || s.live !== "live") return;
-  if (!$("live").hidden || !$("codex").hidden || !$("scanner").hidden || document.querySelector("dialog[open]")) return;
+  if (!$("live").hidden || document.body.classList.contains("codex-open") || !$("scanner").hidden || document.querySelector("dialog[open]")) return;
   // Pas au milieu d'une saisie : on réessaie à la lecture suivante.
   if (document.activeElement?.matches("input, textarea, select")) return;
   const key = String(s.live_since);
@@ -351,7 +353,7 @@ function wirePull() {
 }
 
 /** Alerte touchée : après Face ID, on arrive sur la bonne carte. */
-const ALERT_CARDS = { shutdown_soon: "autoshutdown-banner", macro_auto: "x-macros", clips_leaving: "x-clips", steam_big: "x-steam", away: "control", app_done: "x-tasks", app_closed: "x-tasks", gpu_hot: "x-gpu", disk_full: "x-disks", crash: "x-tasks", reminder: "x-notes", live_break: "x-stream", mic_muted: "x-mic", live_plan: "x-live-prep", record_low: "x-stream", internet_back: "x-network", task_done: "x-timer", dust: "x-dust" };
+const ALERT_CARDS = { shutdown_soon: "autoshutdown-banner", macro_auto: "x-macros", clips_leaving: "x-clips", steam_big: "x-steam", away: "control", app_done: "x-tasks", app_closed: "x-tasks", gpu_hot: "x-gpu", disk_full: "x-disks", crash: "x-tasks", reminder: "x-notes", live_break: "x-stream", mic_muted: "x-mic", live_plan: "x-live-prep", record_low: "x-stream", internet_back: "x-network", task_done: "x-timer", dust: "x-sante" };
 let alertCard = "";
 function openFromAlert() {
   const fromUrl = location.hash.match(/^#alerte=([a-z_]{1,30})$/)?.[1];
@@ -370,6 +372,7 @@ function showAlertCard() {
   // Le PC va s'éteindre : « Annuler » tout de suite, sans attendre le prochain tour.
   if (card?.id === "autoshutdown-banner") return void (modules.has("autoshutdown") && refreshCountdown().catch((e) => handleError(e, { quiet: true })));
   if (!card || card.hidden) return;
+  if (card.id === "x-sante") return window.kontrolSante.open();
   window.kontrolTabsGo?.(card.dataset.tab);
   card.classList.remove("folded");
   setTimeout(() => card.scrollIntoView({ block: "start" }), 50);
@@ -491,7 +494,7 @@ async function main() {
   });
   $("screen-off").addEventListener("click", () => press($("screen-off"), screenOff));
   $("files-pick").addEventListener("click", () => $("files-input").click());
-  $("files-offer-yes").addEventListener("click", () => receiveOffer());
+  $("files-offer-yes").addEventListener("click", (e) => press(e.currentTarget, () => receiveOffer()));
   $("files-offer-save").addEventListener("click", () => saveReceived().catch((e) => handleError(e)));
   $("files-offer-no").addEventListener("click", async () => {
     const offer = currentOffer;
