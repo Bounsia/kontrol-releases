@@ -12,6 +12,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let shown = "";
   const onPhone = typeof callModule === "function";
   const onPhoneUi = Boolean(document.getElementById("tabbar"));
+  // Chaque écran a son style de bouton.
+  const BTN = onPhoneUi ? "chip-btn" : "btn ghost small";
   const MAX_SECS = 180;
   let voiceOn = false;
   let rec = null;
@@ -19,14 +21,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function render(r) {
     const notes = r?.notes ?? [];
-    const key = JSON.stringify(notes);
+    const here = new Set(r?.for_game ?? []);
+    nowGame = r?.playing ?? null;
+    games = [...new Set([nowGame, ...notes.map((n) => n.game)].filter(Boolean))];
+    const key = JSON.stringify([notes, r?.for_game ?? [], nowGame]);
     if (key === shown) return;
     shown = key;
     el("notes-list").replaceChildren(
       ...notes.map((n) => {
         const li = document.createElement("li");
-        li.className = "note" + (n.done ? " done" : "");
+        li.className = "note" + (n.done ? " done" : "") + (here.has(n.id) ? " for-game" : "");
         li.hidden = leaving.has(n.id);
+        li.dataset.note = n.id;
         const box = document.createElement("input");
         box.type = "checkbox";
         box.checked = n.done;
@@ -72,11 +78,14 @@ document.addEventListener("DOMContentLoaded", () => {
         // Rappel : une heure choisie, ou rien.
         const bell = document.createElement("button");
         bell.type = "button";
-        bell.className = "note-bell" + (n.remind ? " on" : "");
+        bell.className = "note-bell" + (n.remind || n.here ? " on" : "");
         bell.textContent = "⏰";
-        bell.setAttribute("aria-label", n.remind ? t("notes.remind_set", { when: when(n.remind) }) : t("notes.remind"));
+        bell.setAttribute("aria-label", n.here ? t("notes.here_set") : n.remind ? t("notes.remind_set", { when: when(n.remind) }) : t("notes.remind"));
         bell.title = bell.getAttribute("aria-label");
         bell.addEventListener("click", () => pick(li, n));
+        // Épinglée : elle reste en haut (3 au plus, c'est le PC qui compte).
+        const pin = small("note-pin" + (n.pinned ? " on" : ""), "📌", t(n.pinned ? "notes.unpin" : "notes.pin"), () => run("pin", { id: n.id, on: !n.pinned }));
+        pin.setAttribute("aria-pressed", String(Boolean(n.pinned)));
         if (n.voice) {
           const play = document.createElement("button");
           play.type = "button";
@@ -85,21 +94,153 @@ document.addEventListener("DOMContentLoaded", () => {
           play.setAttribute("aria-label", t("notes.voice_play"));
           play.title = play.getAttribute("aria-label");
           play.addEventListener("click", () => listen(n.id, play));
-          li.append(box, play, text, bell, del);
+          li.append(box, play, text, ...game(li, n), pin, bell, del);
         } else {
-          li.append(box, text, bell, del);
+          li.append(box, text, ...game(li, n), pin, bell, del);
         }
-        if (n.remind) {
+        if (n.game) {
+          const tag = small("note-when link-btn note-tag", t(here.has(n.id) ? "notes.game_now" : "notes.game_set", { game: n.game }), t("notes.game"), () => pickGame(li, n));
+          tag.removeAttribute("aria-label");
+          li.append(tag);
+        }
+        if (n.remind || n.here) {
           const tag = document.createElement("small");
           tag.className = "note-when";
-          tag.textContent = t("notes.remind_set", { when: when(n.remind) });
+          tag.textContent = n.here ? t("notes.here_set") : n.repeat ? t("notes.repeat_set", { days: dayNames(n.repeat.days), time: hour(n.remind) }) : t("notes.remind_set", { when: when(n.remind) });
           li.append(tag);
+        }
+        if (n.items?.length) li.append(checklist(n));
+        else if (!n.voice && looksLikeList(n.text)) {
+          const make = document.createElement("button");
+          make.type = "button";
+          make.className = "link link-btn note-tolist";
+          make.textContent = t("notes.to_list");
+          make.addEventListener("click", () => run("to_list", { id: n.id }));
+          li.append(make);
         }
         return li;
       }),
     );
+    all = notes;
+    search();
     el("notes-empty").hidden = notes.length > 0;
     el("notes-clear").hidden = !notes.some((n) => n.done);
+  }
+
+  // Le jeu ouvert en ce moment, et ceux déjà liés à une note.
+  let nowGame = null;
+  let games = [];
+
+  /** Lier la note à un jeu : elle passe devant quand ce jeu est ouvert. Sur
+   *  le téléphone, la place manque sur la ligne : le bouton est sous ⏰. */
+  function game(li, n) {
+    if (onPhoneUi) return [];
+    const label = n.game ? t("notes.game_set", { game: n.game }) : t("notes.game");
+    return [small("note-pin note-game" + (n.game ? " on" : ""), "🎮", label, () => pickGame(li, n))];
+  }
+
+  function pickGame(li, n) {
+    const open = li.querySelector(".note-pick");
+    open?.remove();
+    if (open?.dataset.kind === "game") return;
+    const box = document.createElement("div");
+    box.className = "note-pick";
+    box.dataset.kind = "game";
+    const link = (name) => {
+      shown = "";
+      run("game", { id: n.id, game: name });
+    };
+    const quick = document.createElement("div");
+    quick.className = "note-quick";
+    for (const name of games.filter((g) => g !== n.game).slice(0, 6)) quick.append(small(BTN, name === nowGame ? t("notes.game_playing", { game: name }) : name, t("notes.game_link", { game: name }), () => link(name)));
+    const field = document.createElement("input");
+    field.type = "text";
+    field.maxLength = 60;
+    field.className = "text note-game-name";
+    field.placeholder = t("notes.game_name");
+    field.setAttribute("aria-label", t("notes.game_name"));
+    const ok = small(`${onPhoneUi ? "pill" : "btn small"} note-ok`, "OK", t("notes.game"), () => field.value.trim() && link(field.value));
+    field.addEventListener("keydown", (e) => e.key === "Enter" && ok.click());
+    const hint = document.createElement("p");
+    hint.className = "detail small";
+    hint.textContent = t("notes.game_hint");
+    box.append(quick, field, ok);
+    if (n.game) box.append(small(BTN, t("notes.game_clear"), t("notes.game_clear"), () => link(null)));
+    box.append(hint);
+    li.append(box);
+    if (!onPhoneUi) field.focus();
+  }
+
+  // ---------- chercher ----------
+  /** Sans accent ni majuscule : « Épée » se trouve avec « epee ». */
+  const plain = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("œ", "oe").replaceAll("æ", "ae").replaceAll("ß", "ss");
+  let all = [];
+  /** Tous les mots tapés, dans la note ou dans sa liste à cocher. */
+  function search() {
+    const field = el("notes-search");
+    const query = field.value.trim();
+    field.hidden = all.length < 2 && !query;
+    const words = plain(query).split(/\s+/).filter(Boolean);
+    let found = 0;
+    for (const li of el("notes-list").children) {
+      const n = all.find((x) => String(x.id) === li.dataset.note);
+      const text = n ? plain([n.text, ...(n.items ?? []).map((i) => i.text)].join("\n")) : "";
+      const yes = words.every((w) => text.includes(w));
+      li.hidden = !yes || leaving.has(n?.id);
+      if (!li.hidden) found++;
+    }
+    el("notes-none").hidden = !query || found > 0;
+    el("notes-none").textContent = el("notes-none").hidden ? "" : t("notes.search_none", { text: query });
+  }
+  el("notes-search").addEventListener("input", search);
+
+  function small(cls, text, label, action) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = cls;
+    b.textContent = text;
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    b.addEventListener("click", action);
+    return b;
+  }
+
+  /** « Avant le live : micro, titre » ou plusieurs lignes : ça ressemble à une liste. */
+  const looksLikeList = (text) => /\S\s*\n\s*\S/.test(text) || (/^[^:\n]{2,60}:(?!\/\/)\s*\S/.test(text) && /[,;]/.test(text.slice(text.indexOf(":"))));
+
+  /** Les lignes à cocher d'une liste, de quoi en ajouter, et « Tout décocher ». */
+  function checklist(n) {
+    const box = document.createElement("div");
+    box.className = "note-items";
+    const list = document.createElement("ul");
+    n.items.forEach((item, i) => {
+      const li = document.createElement("li");
+      li.className = "note-item" + (item.done ? " done" : "");
+      const label = document.createElement("label");
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.checked = item.done;
+      check.addEventListener("change", () => run("item_toggle", { id: n.id, i }));
+      const text = document.createElement("span");
+      text.textContent = item.text;
+      label.append(check, text);
+      li.append(label, small("note-item-del", "✕", t("notes.item_remove", { name: item.text }), () => run("item_remove", { id: n.id, i })));
+      list.append(li);
+    });
+    const more = document.createElement("input");
+    more.type = "text";
+    more.maxLength = 200;
+    more.className = "text note-more";
+    more.placeholder = t("notes.item_add");
+    more.setAttribute("aria-label", t("notes.item_add"));
+    more.addEventListener("keydown", async (e) => {
+      if (e.key !== "Enter" || !more.value.trim()) return;
+      e.preventDefault();
+      if (await run("item_add", { id: n.id, text: more.value })) el("notes-list").querySelector(`[data-note="${n.id}"] .note-more`)?.focus();
+    });
+    box.append(list, more);
+    if (n.items.some((x) => x.done)) box.append(small(`${BTN} note-reset`, t("notes.items_reset"), t("notes.items_reset"), () => run("items_reset", { id: n.id })));
+    return box;
   }
 
   /** Glisser une note vers la gauche la supprime (« Annuler » pendant 5 s). */
@@ -156,6 +297,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const when = (secs) =>
     new Date(secs * 1000).toLocaleString(document.documentElement.lang, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const hour = (secs) => new Date(secs * 1000).toLocaleTimeString(document.documentElement.lang, { hour: "2-digit", minute: "2-digit" });
+  // 0 = lundi, comme sur le PC (le 1er janvier 2024 était un lundi).
+  const dayName = (d, weekday) => new Date(2024, 0, 1 + d).toLocaleDateString(document.documentElement.lang, { weekday });
+  const dayNames = (days) => (days.length === 7 ? t("notes.every_day") : days.map((d) => dayName(d, days.length > 2 ? "short" : "long")).join(", "));
+  const weekday = (date) => (date.getDay() + 6) % 7;
   const localInput = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
   /** Le petit choix d'heure sous une note. */
@@ -173,14 +319,33 @@ document.addEventListener("DOMContentLoaded", () => {
     label.append(input);
     const ok = document.createElement("button");
     ok.type = "button";
-    ok.className = "btn small";
+    ok.className = `${onPhoneUi ? "pill" : "btn small"} note-ok`;
     ok.textContent = "OK";
+    // « Répéter chaque » : les jours cochés, à l'heure choisie.
+    const days = new Set(n.repeat?.days ?? []);
+    const repeat = document.createElement("div");
+    repeat.className = "note-days";
+    repeat.setAttribute("role", "group");
+    repeat.setAttribute("aria-label", t("notes.repeat"));
+    const title = document.createElement("span");
+    title.textContent = t("notes.repeat");
+    repeat.append(title);
+    for (let d = 0; d < 7; d++) {
+      const b = small("note-day", dayName(d, "short"), dayName(d, "long"), () => {
+        if (!days.delete(d)) days.add(d);
+        b.setAttribute("aria-pressed", String(days.has(d)));
+      });
+      b.setAttribute("aria-pressed", String(days.has(d)));
+      repeat.append(b);
+    }
     ok.addEventListener("click", async () => {
-      const at = Math.floor(new Date(input.value).getTime() / 1000);
-      if (Number.isFinite(at)) {
-        shown = "";
-        await run("remind", { id: n.id, at });
-      }
+      const first = new Date(input.value);
+      if (!Number.isFinite(first.getTime())) return;
+      // Le premier rappel tombe un jour coché, et jamais dans le passé.
+      if (days.size) while (!days.has(weekday(first)) || first.getTime() <= Date.now()) first.setDate(first.getDate() + 1);
+      shown = "";
+      const at = Math.floor(first.getTime() / 1000);
+      await run("remind", days.size ? { id: n.id, at, days: [...days].sort(), day: weekday(first) } : { id: n.id, at });
     });
     // Les heures les plus demandées, en un appui.
     const quick = document.createElement("div");
@@ -204,11 +369,18 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       quick.append(b);
     }
-    box.append(quick, label, ok);
-    if (n.remind) {
+    quick.append(
+      small(BTN, t("notes.here"), t("notes.here"), () => {
+        shown = "";
+        run("remind", { id: n.id, here: true });
+      }),
+    );
+    box.append(quick, label, repeat, ok);
+    if (onPhoneUi) box.append(small(`${BTN} note-game`, `🎮 ${t("notes.game")}`, t("notes.game"), () => pickGame(li, n)));
+    if (n.remind || n.here) {
       const clear = document.createElement("button");
       clear.type = "button";
-      clear.className = "btn ghost small";
+      clear.className = BTN;
       clear.textContent = t("notes.remind_clear");
       clear.addEventListener("click", () => {
         shown = "";
@@ -354,7 +526,8 @@ document.addEventListener("DOMContentLoaded", () => {
       return true;
     } catch (e) {
       el("notes-msg").textContent = humanError(e);
-      return false;
+      // Gardée sur le téléphone, elle partira plus tard : le champ se vide.
+      return e?.code === "net.queued";
     }
   }
 
@@ -393,7 +566,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const visible = () => document.visibilityState === "visible" && !card.hidden && card.getClientRects().length > 0;
   const tick = async () => {
-    if (visible() && document.activeElement !== el("notes-input") && !card.querySelector(".note-pick, .note-edit")) {
+    if (visible() && document.activeElement !== el("notes-input") && !card.querySelector(".note-pick, .note-edit, .note-more:focus")) {
       try {
         render(await call("list"));
         await refreshVoice();

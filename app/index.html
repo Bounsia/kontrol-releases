@@ -11,6 +11,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Kontrol">
   <meta name="author" content="Bounsia">
+  <!-- Android : la taille du texte réglée dans le téléphone (lecture.js s'occupe de l'iPhone). -->
+  <meta name="text-scale" content="scale">
   <title>Kontrol by Bounsia</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="favicon.png">
@@ -18,6 +20,8 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="matieres.css">
   <script src="app.js" defer></script>
+  <script src="attente.js" defer></script>
+  <script src="guide.js" defer></script>
   <script src="maison.js" defer></script>
   <script src="pc.js" defer></script>
   <script src="fichiers.js" defer></script>
@@ -27,6 +31,9 @@
   <script src="extras.js" defer></script>
   <script src="codex.js" defer></script>
   <script src="live.js" defer></script>
+  <script src="direct.js" defer></script>
+  <script src="cacher.js" defer></script>
+  <script src="pertes.js" defer></script>
   <script src="megabox.js" defer></script>
   <script src="megabox-tel.js" defer></script>
   <script src="chatgames.js" defer></script>
@@ -34,11 +41,29 @@
   <script src="sons.js" defer></script>
   <script src="tips.js" defer></script>
   <script src="notes.js" defer></script>
+  <script src="textes.js" defer></script>
   <script src="twitch-tel.js" defer></script>
   <script src="gear.js" defer></script>
   <script src="tabs.js" defer></script>
   <script src="confort.js" defer></script>
   <script src="home.js" defer></script>
+  <script src="jour.js" defer></script>
+  <script src="fin-live.js" defer></script>
+  <script src="recevoir-tout.js" defer></script>
+  <script src="absence.js" defer></script>
+  <script src="raid.js" defer></script>
+  <script src="clips.js" defer></script>
+  <script src="lag.js" defer></script>
+  <script src="scan.js" defer></script>
+  <script src="accord.js" defer></script>
+  <script src="retrouver.js" defer></script>
+  <script src="tableau.js" defer></script>
+  <script src="encours.js" defer></script>
+  <script src="soulever.js" defer></script>
+  <script src="cette-nuit.js" defer></script>
+  <script src="lecture.js" defer></script>
+  <script src="quotidien.js" defer></script>
+  <script src="quotidien-tel.js" defer></script>
 </head>
 <body>
   <!-- Texte écrit ici : il s'affiche même si les traductions n'arrivent pas. -->
@@ -99,6 +124,7 @@
       <p id="pair-wait" class="pair-wait" data-i18n="pairing.wait" hidden></p>
       <button id="pair-scan" class="pill wide" type="button" data-i18n="pairing.scan"></button>
       <p id="pair-icon-hint" class="pair-wait" data-i18n="pairing.icon_hint" hidden></p>
+      <button id="guide-pair" class="pill wide ghost" type="button" data-i18n="guide.open" data-guide></button>
     </section>
 
     <section id="locked" class="card notice lock" hidden>
@@ -107,6 +133,9 @@
       <p id="lock-text"></p>
       <p id="lock-pc" class="detail" role="status"></p>
       <button id="unlock" class="pill wide" type="button"></button>
+      <button id="guide-lock" class="pill wide ghost" type="button" data-i18n="guide.open" data-guide hidden></button>
+      <button id="lock-help" class="pill wide ghost" type="button" data-i18n="codex.offline" hidden></button>
+      <button id="qn-offer" class="pill wide ghost" type="button" data-i18n="quicknote.offer" hidden></button>
       <form id="qn-form" class="qn" hidden>
         <label for="qn-text"><strong data-i18n="quicknote.title"></strong><small data-i18n="quicknote.hint"></small></label>
         <textarea id="qn-text" class="text" rows="3" maxlength="1000" data-i18n-placeholder="quicknote.placeholder"></textarea>
@@ -119,6 +148,7 @@
       <p id="offline-why" data-i18n="status.offline"></p>
       <p id="offline-since" class="detail" hidden></p>
       <button id="offline-retry" class="pill wide" type="button" data-i18n="action.retry"></button>
+      <button id="offline-help" class="pill wide ghost" type="button" data-i18n="codex.offline"></button>
     </section>
 
     <section id="power-banner" class="countdown-full" role="alertdialog" aria-labelledby="power-text" hidden>
@@ -129,6 +159,15 @@
     <section id="autoshutdown-banner" class="countdown-full" role="alertdialog" aria-labelledby="autoshutdown-text" hidden>
       <p id="autoshutdown-text" aria-live="polite"></p>
       <button id="autoshutdown-cancel" class="pill" type="button" data-i18n="autoshutdown.cancel"></button>
+      <button id="autoshutdown-more" class="pill ghost" type="button" data-i18n="autoshutdown.more" hidden></button>
+    </section>
+
+    <section id="later-banner" class="card notice" role="status" hidden>
+      <p id="later-text"></p>
+      <div class="tonight-row">
+        <button id="later-cancel" class="pill small" type="button" data-i18n="autoshutdown.cancel"></button>
+        <button id="later-more" class="pill small ghost" type="button" data-i18n="autoshutdown.more"></button>
+      </div>
     </section>
 
     <section id="panic-banner" class="card notice danger" hidden>
@@ -146,26 +185,50 @@
         <div class="row">
           <button id="tips-more" class="btn ghost" type="button" data-i18n="tips.more"></button>
           <button id="tips-next" class="btn ghost" type="button" data-i18n="tips.next"></button>
+          <button id="tips-stop" class="link-btn" type="button" data-i18n="tips.stop"></button>
         </div>
       </div>
     </section>
 
+    <div id="present-bar" class="present-bar" role="status" hidden>
+      <span data-i18n="present.on"></span>
+      <button id="present-stop" class="pill small" type="button" data-i18n="present.stop"></button>
+    </div>
+    <div id="away" class="away" role="status" hidden>
+      <strong data-i18n="away.title"></strong>
+      <ul id="away-list"></ul>
+      <p id="away-more" class="detail"></p>
+      <button id="away-ok" class="pill small ghost" type="button" data-i18n="away.ok"></button>
+    </div>
     <section id="home-tiles" data-tab="home" class="home-tiles" hidden>
       <div class="home-head">
         <h2 class="section-title" data-i18n="hometiles.title"></h2>
         <button id="home-edit" class="pill small" type="button" aria-pressed="false" data-i18n="hometiles.edit"></button>
       </div>
+      <button id="suggest" class="suggest" type="button" hidden></button>
       <p id="home-hint" class="detail" data-i18n="hometiles.hint" hidden></p>
       <p id="home-fav-hint" class="detail" data-i18n="hometiles.fav_hint" hidden></p>
+      <div id="tonight" class="card tonight" role="status" hidden></div>
       <div id="home-now" class="home-now" role="group" data-i18n-label="home.now" hidden></div>
+      <div id="home-games" class="home-games" role="group" data-i18n-label="steam.recent" hidden></div>
       <div id="home-grid" class="home-grid"></div>
       <div id="home-panic" class="home-panic" hidden></div>
+      <button id="board-open" class="pill wide ghost" type="button" data-i18n="board.open"></button>
+      <button id="tiny-exit" class="pill wide ghost" type="button" data-i18n="tiny.exit"></button>
       <p id="home-empty" class="detail empty-state" data-i18n="hometiles.empty" hidden></p>
       <div id="home-add" hidden>
         <h3 class="mini-title" data-i18n="hometiles.add"></h3>
         <p id="home-full" class="detail" data-i18n="hometiles.full" hidden></p>
         <div id="home-add-list" class="chips"></div>
+        <label class="check-row q-check"><input id="home-games-on" type="checkbox"> <span><strong data-i18n="hometiles.last_games"></strong><small data-i18n="hometiles.last_games_hint"></small></span></label>
       </div>
+    </section>
+
+    <section id="x-today" data-tab="home" hidden>
+      <details class="card">
+        <summary data-i18n="today.title"></summary>
+        <ul id="today-list" class="today"></ul>
+      </details>
     </section>
 
     <section id="status" data-tab="control" data-cat="control" class="card" hidden aria-live="polite">
@@ -179,6 +242,16 @@
         <div class="bar"><div id="mem-bar"></div></div>
         <p data-part="memdetail" data-part-label="gear.part.mem_detail" id="mem-detail" class="detail"></p>
       </div>
+      <button data-part="lag" data-part-label="lag.ask" id="lag-ask" class="pill wide ghost" type="button" data-i18n="lag.ask"></button>
+      <div id="lag-box" class="lag-box" role="status" hidden>
+        <p id="lag-head"></p>
+        <p id="lag-usual" class="detail"></p>
+        <p id="lag-do" class="detail"></p>
+        <ul id="lag-more" class="notes-list"></ul>
+        <p id="lag-miss" class="detail"></p>
+        <details id="lag-past" class="mb-options" hidden><summary data-i18n="lag.past"></summary><ul id="lag-list" class="lag-list"></ul><button id="lag-clear" class="link-btn" type="button" data-i18n="lag.clear"></button></details>
+        <button id="lag-apps" class="link-btn" type="button" data-i18n="lag.apps" hidden></button>
+      </div>
     </section>
 
     <section id="control" data-tab="control" hidden>
@@ -189,6 +262,8 @@
         <button data-part="restart" data-part-label="action.restart" class="tile" type="button" data-power="restart"><svg><use href="#i-restart"/></svg><span data-i18n="action.restart"></span></button>
         <button data-part="shutdown" data-part-label="action.shutdown" class="tile" type="button" data-power="shutdown"><svg><use href="#i-power"/></svg><span data-i18n="action.shutdown"></span></button>
       </div>
+      <button data-part="when_done" data-part-label="when_done.button" id="when-done" class="tile wide" type="button" data-module="autoshutdown" aria-pressed="false" hidden><svg><use href="#i-power"/></svg><span></span></button>
+      <button data-part="away" data-part-label="away.on" id="watch-away" class="tile wide" type="button" data-module="alerts" aria-pressed="false" hidden><svg><use href="#i-lock"/></svg><span data-i18n="away.on"></span></button>
       <button data-part="panic" data-part-label="action.panic" id="panic" class="tile wide danger" type="button" data-module="panic"><svg><use href="#i-panic"/></svg><span data-i18n="action.panic"></span></button>
     </section>
 
@@ -242,6 +317,7 @@
           <button id="stream-rec" class="pill ghost" type="button"></button>
         </div>
         <div id="stream-scenes" class="lv-scenes" data-tile="lv-scene"></div>
+        <div id="stream-hide" class="stream-hide" hidden></div>
         <div id="stream-pause" class="stream-pause" hidden>
           <p id="pause-left" class="detail"></p>
           <div id="pause-setup">
@@ -255,6 +331,29 @@
           <button id="pause-back" class="pill wide ghost" type="button" data-i18n="pause.back" hidden></button>
         </div>
         <button id="stream-open-live" class="pill wide" type="button" data-i18n="live.open" hidden></button>
+        <button id="livend-open" class="pill wide ghost" type="button" data-i18n="livend.open" hidden></button>
+      </div>
+    </section>
+
+    <section id="x-direct" data-tab="stream" data-cat="stream" data-module="stream" data-extra hidden>
+      <h2 class="section-title" data-i18n="direct.title"></h2>
+      <div id="direct-body" class="card direct"></div>
+    </section>
+
+    <section id="x-clips" data-tab="stream" data-cat="stream" data-module="stream" data-extra hidden>
+      <h2 class="section-title" data-i18n="clips.title"></h2>
+      <div class="card">
+        <details id="clips-box" class="mb-options first">
+          <summary data-i18n="clips.open"></summary>
+          <p id="clips-used" class="detail"></p>
+          <div id="clips-job" class="clips-job" role="status" hidden><p id="clips-job-msg" class="detail"></p><button id="clips-cancel" class="link-btn" type="button" data-i18n="clips.cancel" hidden></button></div>
+          <div id="clips-games" class="chips"></div>
+          <ul id="clips-list" class="clips-list"></ul>
+          <p id="clips-empty" class="detail" data-i18n="clips.empty" hidden></p>
+          <h3 data-i18n="clips.ask"></h3>
+          <div id="clips-days" class="chips"></div>
+          <p class="detail" data-i18n="clips.rule"></p>
+        </details>
       </div>
     </section>
 
@@ -267,6 +366,8 @@
             </div>
             <button id="notes-voice" class="pill ghost wide notes-voice" type="button" data-i18n="notes.voice_record" hidden></button>
             <p id="notes-msg" class="detail" role="status"></p>
+            <input id="notes-search" class="text" type="search" maxlength="60" autocomplete="off" enterkeyhint="search" data-i18n-placeholder="notes.search" data-i18n-label="notes.search" hidden>
+            <p id="notes-none" class="detail" role="status" hidden></p>
             <ul id="notes-list" class="notes-list"></ul>
             <p id="notes-empty" class="detail" data-i18n="notes.empty"></p>
             <button id="notes-clear" class="pill ghost" type="button" data-i18n="notes.clear" hidden></button>
@@ -317,6 +418,28 @@
           <p id="twt-count" class="detail counter" aria-hidden="true">0 / 140</p>
           <button id="twt-save" class="pill ghost" type="button" data-i18n="twitch.save_info"></button>
         </div>
+        <button id="twt-keep" class="link link-btn" type="button" data-i18n="twitch.keep_title" hidden></button>
+        <div id="twt-favs" class="chips"></div>
+        <details id="say-box" class="mb-options">
+          <summary data-i18n="say.label"></summary>
+          <form id="say-form" class="search-form">
+            <input id="say-text" type="text" maxlength="500" autocomplete="off" enterkeyhint="send" data-i18n-label="say.label">
+            <button id="say-send" class="pill" type="submit" data-i18n="say.send"></button>
+          </form>
+          <div id="say-texts" class="chips"></div>
+          <p class="detail" data-i18n="say.where"></p>
+          <button id="say-copy" class="link-btn" type="button" data-i18n="say.copy"></button>
+        </details>
+        <details id="raid-box" class="mb-options">
+          <summary data-i18n="raid.title"></summary>
+          <form id="raid-form"><div id="raid-setup" class="search-form">
+            <input id="raid-login" type="text" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-i18n-placeholder="raid.who" data-i18n-label="raid.who">
+            <button id="raid-check" class="pill ghost" type="submit" data-i18n="raid.check"></button>
+          </div></form>
+          <p id="raid-msg" class="detail" role="status"></p>
+          <button id="raid-go" class="pill wide" type="button" hidden></button>
+          <button id="raid-stop" class="pill wide danger-fill" type="button" data-i18n="raid.cancel" hidden></button>
+        </details>
         <p id="twt-msg" class="detail" role="status"></p>
       </div>
     </section>
@@ -344,6 +467,7 @@
       <div class="card">
         <p id="gm-state" class="detail first"></p>
         <button id="gm-run" class="pill wide" type="button" data-i18n="game_mode.run"></button>
+        <button id="gm-reopen" class="pill wide ghost" type="button" hidden></button>
         <button id="gm-edit" class="link-btn" type="button" data-i18n="game_mode.edit"></button>
         <div id="gm-editor" class="editor" hidden>
           <p data-part="hint" data-part-label="gear.part.hint" class="detail" data-i18n="game_mode.pick_hint"></p>
@@ -360,8 +484,18 @@
       <h2 class="section-title" data-i18n="module.steam.name"></h2>
       <div class="card list-card">
         <div id="steam-list" class="rows"></div>
+        <div class="draw">
+          <button id="steam-draw" class="pill wide ghost" type="button" data-i18n="draw.button" hidden></button>
+          <div id="draw-box" hidden>
+            <p id="draw-name" class="big-state" role="status"></p>
+            <div class="pill-row"><button id="draw-play" class="pill" type="button" data-i18n="steam.play"></button><button id="draw-again" class="pill ghost" type="button" data-i18n="draw.again"></button><button id="draw-never" class="pill ghost" type="button" data-i18n="draw.never"></button></div>
+            <label class="check-row"><input id="draw-old" type="checkbox"> <span data-i18n="draw.old"></span></label>
+            <button id="draw-reset" class="link link-btn" type="button" data-i18n="draw.reset" hidden></button>
+          </div>
+        </div>
         <p id="steam-empty" class="detail" data-i18n="steam.empty" hidden></p>
         <button id="steam-more" class="link-btn" type="button" data-i18n="steam.more" hidden></button>
+        <button id="steam-downloads" class="link-btn" type="button" data-i18n="steam.downloads"></button>
         <details id="steam-week" class="week-box">
           <summary data-i18n="steam.week.title"></summary>
           <p id="steam-week-when" class="detail"></p>
@@ -567,6 +701,10 @@
       <div class="card">
         <p id="pp-state" class="detail first" role="status"></p>
         <div id="pp-list" class="chips"></div>
+        <label class="check-row switch-row">
+          <input id="pp-auto" type="checkbox">
+          <span><strong data-i18n="power_plan.auto"></strong><small data-i18n="power_plan.auto_hint"></small></span>
+        </label>
       </div>
     </section>
 
@@ -659,7 +797,42 @@
           <span class="detail" data-i18n="mixer.output"></span>
           <select id="mixer-output"></select>
         </label>
+        <div class="two-btn">
+          <button id="mix-voice" class="pill ghost" type="button" aria-pressed="false" data-i18n="mixer.voice"></button>
+          <button id="mix-swap" class="pill ghost" type="button" data-i18n="mixer.swap" hidden></button>
+        </div>
+        <p id="limit-now" class="detail" role="status" hidden><span id="limit-text"></span> <button id="limit-lift" class="link link-btn" type="button" data-i18n="mixer.limit_lift"></button></p>
         <div id="mixer-list" class="mixer-list"></div>
+        <details id="mix-more" class="mix-more">
+          <summary data-i18n="mixer.more_options"></summary>
+          <p class="detail" data-i18n="mixer.voice_hint"></p>
+          <div id="out-name-box" hidden>
+            <p class="mini-title" data-i18n="mixer.short_name"></p>
+            <p id="out-name-full" class="detail"></p>
+            <div class="inline-form">
+              <input id="out-name" type="text" maxlength="24" autocomplete="off" data-i18n-label="mixer.short_name">
+              <button id="out-name-save" class="pill" type="button" data-i18n="macros.save"></button>
+            </div>
+          </div>
+          <p class="mini-title" data-i18n="mixer.pair"></p>
+          <p class="detail" data-i18n="mixer.pair_hint"></p>
+          <select id="pair-a" data-i18n-label="mixer.pair"></select>
+          <select id="pair-b" data-i18n-label="mixer.pair"></select>
+          <label class="check-row switch-row">
+            <input id="limit-on" type="checkbox">
+            <span><strong data-i18n="mixer.limit"></strong><small data-i18n="mixer.limit_hint"></small></span>
+          </label>
+          <div id="limit-form" class="limit-form" hidden>
+            <label><span data-i18n="mixer.limit_from"></span> <input id="limit-from" type="time"></label>
+            <label><span data-i18n="mixer.limit_to"></span> <input id="limit-to" type="time"></label>
+            <label><span data-i18n="mixer.limit_max"></span> <input id="limit-max" type="number" min="5" max="100" inputmode="numeric"></label>
+          </div>
+          <label id="limit-ears-row" class="check-row switch-row" hidden>
+            <input id="limit-ears" type="checkbox">
+            <span><strong data-i18n="mixer.limit_ears"></strong><small data-i18n="mixer.limit_ears_hint"></small></span>
+          </label>
+          <p id="limit-ears-now" class="detail" role="status" hidden></p>
+        </details>
         <button id="mixer-refresh" class="pill ghost mixer-refresh" type="button" data-i18n="mixer.refresh"></button>
       </div>
     </section>
@@ -700,6 +873,8 @@
         <button id="alerts-enable" class="pill wide" type="button" data-i18n="alerts.enable" hidden></button>
         <div id="alerts-on" hidden>
           <button id="alerts-test" class="pill wide" type="button" data-i18n="alerts.test"></button>
+          <button id="alerts-snooze" class="pill wide ghost" type="button" data-i18n="alerts.snooze"></button>
+          <p id="alerts-snooze-state" class="detail" role="status" hidden></p>
           <button id="alerts-stop" class="link-btn" type="button" data-i18n="alerts.stop"></button>
           <h3 class="alerts-title" data-i18n="alerts.history"></h3>
           <ul id="alerts-history" class="tasks"></ul>
@@ -713,7 +888,7 @@
       <div class="card clip">
         <div id="files-offer" class="files-offer" hidden>
           <p class="offer-title" data-i18n="files.offer_title"></p>
-          <p id="files-offer-name" class="offer-name"></p>
+          <div class="offer-row"><span id="files-offer-thumb"></span><p id="files-offer-name" class="offer-name"></p></div>
           <div id="files-offer-bar" class="bar" hidden><div id="files-offer-fill"></div></div>
           <div id="files-offer-actions" class="clip-actions">
             <button id="files-offer-no" class="pill ghost" type="button" data-i18n="files.offer_refuse"></button>
@@ -722,9 +897,18 @@
           <button id="files-offer-save" class="pill wide" type="button" hidden></button>
         </div>
         <p id="files-offer-more" class="detail" hidden></p>
+        <div id="files-all" class="files-all" hidden>
+          <ul id="files-all-list" class="files-all-list"></ul>
+          <button id="files-all-go" class="pill wide" type="button"></button>
+          <button id="files-all-stop" class="link-btn" type="button" data-i18n="files.all_stop" hidden></button>
+        </div>
         <p id="files-where" data-part="hint" data-part-label="gear.part.hint" class="detail" data-i18n="files.hint"></p>
         <input id="files-input" type="file" multiple hidden>
         <button id="files-pick" class="pill wide" type="button" data-i18n="files.pick_phone"></button>
+        <input id="scan-photo" type="file" accept="image/*" capture="environment" hidden>
+        <button id="scan-open" class="pill wide ghost" type="button" data-i18n="scan.open"></button>
+        <input id="clip-photo" type="file" accept="image/*" hidden>
+        <button id="clip-photo-pick" class="pill wide ghost" type="button" data-i18n="files.clip_pick"></button>
         <p id="files-stay" class="warn-line" role="status" data-i18n="files.stay" hidden></p>
         <ul id="files-progress" class="files-progress"></ul>
         <button id="files-clear" class="link-btn" type="button" data-i18n="files.clear" hidden></button>
@@ -734,6 +918,10 @@
             <input id="search-input" type="search" maxlength="100" autocomplete="off" enterkeyhint="search" data-i18n-placeholder="search.placeholder" data-i18n-label="search.label">
             <button id="search-go" class="pill" type="submit" data-i18n="search.go"></button>
           </form>
+          <div class="chips">
+            <button id="search-recent" class="chip-btn" type="button" data-i18n="search.recent"></button>
+            <button id="search-big" class="chip-btn" type="button" data-i18n="search.big"></button>
+          </div>
           <p id="search-msg" class="detail" role="status"></p>
           <div id="search-kinds" class="chips"></div>
           <ul id="search-results" class="search-results"></ul>
@@ -753,6 +941,7 @@
         </div>
         <button id="clip-paste" class="pill wide" type="button" data-i18n="clipboard.paste_send"></button>
         <button id="clip-open" class="pill ghost clip-open" type="button" data-i18n="clipboard.open" hidden></button>
+        <div id="texts-box"></div>
       </div>
     </section>
     <section id="about" data-tab="settings" hidden>
@@ -801,12 +990,53 @@
         </select>
       </label>
       <label class="check-row switch-row">
+        <input id="color-blind" type="checkbox">
+        <span><strong data-i18n="appearance.cb"></strong><small data-i18n="appearance.cb_hint"></small></span>
+      </label>
+      <label class="check-row switch-row">
+        <input id="suggest-on" type="checkbox">
+        <span><strong data-i18n="suggest.title"></strong><small data-i18n="suggest.hint"></small></span>
+      </label>
+      <label class="check-row switch-row">
+        <input id="tiny-mode" type="checkbox">
+        <span><strong data-i18n="tiny.title"></strong><small data-i18n="tiny.hint"></small></span>
+      </label>
+      <label class="check-row switch-row">
+        <input id="present-mode" type="checkbox">
+        <span><strong data-i18n="present.title"></strong><small data-i18n="present.hint"></small></span>
+      </label>
+      <label class="check-row switch-row">
         <input id="one-hand" type="checkbox">
         <span><strong data-i18n="settings.one_hand"></strong><small data-i18n="settings.one_hand_hint"></small></span>
+      </label>
+      <label class="field-row">
+        <span><strong data-i18n="settings.tiles"></strong></span>
+        <select id="tile-size">
+          <option value="normal" data-i18n="appearance.size.m"></option>
+          <option value="small" data-i18n="settings.tiles_small"></option>
+          <option value="big" data-i18n="settings.tiles_big"></option>
+        </select>
+      </label>
+      <label class="check-row switch-row">
+        <input id="two-fingers" type="checkbox">
+        <span><strong data-i18n="settings.two_fingers"></strong><small data-i18n="settings.two_fingers_hint"></small></span>
       </label>
       <label class="check-row switch-row">
         <input id="swipe-tabs" type="checkbox">
         <span><strong data-i18n="settings.swipe"></strong><small data-i18n="settings.swipe_hint"></small></span>
+      </label>
+      <label class="check-row switch-row">
+        <input id="swipe-hide" type="checkbox">
+        <span><strong data-i18n="settings.swipe_hide"></strong><small data-i18n="settings.swipe_hide_hint"></small></span>
+      </label>
+      <button id="cards-back" class="pill wide ghost" type="button" hidden></button>
+      <label class="check-row switch-row">
+        <input id="board-auto" type="checkbox">
+        <span><strong data-i18n="board.auto"></strong><small data-i18n="board.auto_hint"></small></span>
+      </label>
+      <label class="check-row switch-row">
+        <input id="board-follow" type="checkbox">
+        <span><strong data-i18n="board.follow"></strong><small data-i18n="board.follow_hint"></small></span>
       </label>
       <label class="check-row switch-row">
         <input id="layout-follow" type="checkbox">
@@ -833,18 +1063,33 @@
         <span><strong data-i18n="settings.hold"></strong><small data-i18n="settings.hold_hint"></small></span>
       </label>
       <label class="check-row switch-row">
+        <input id="gears-on" type="checkbox">
+        <span><strong data-i18n="gears.option"></strong><small data-i18n="gears.hint"></small></span>
+      </label>
+      <label class="check-row switch-row">
         <input id="quicknote-on" type="checkbox">
         <span><strong data-i18n="settings.quicknote"></strong><small data-i18n="settings.quicknote_hint"></small></span>
       </label>
+      <details id="lock-log" class="lock-log"><summary data-i18n="lock.log"></summary><ul id="lock-log-list"></ul><p class="detail" data-i18n="lock.log_hint"></p></details>
       </div>
       <div class="card set-card">
       <h2 data-i18n="tabs.settings_title"></h2>
       <p id="about-version" class="detail first"></p>
+      <button id="about-guide" class="pill wide ghost" type="button" data-i18n="guide.open" data-guide></button>
       <button id="about-tour" class="pill wide ghost" type="button" data-i18n="settings.tour"></button>
       <button id="about-codex" class="pill wide" type="button" data-i18n="codex.open"></button>
       </div>
     </section>
   </main>
+  <div id="board" class="board" hidden>
+    <div class="board-head">
+      <div id="board-tabs" class="chips"></div>
+      <button id="board-edit" class="pill small ghost" type="button"></button>
+      <button id="board-close" class="pill small" type="button" data-i18n="press.close"></button>
+    </div>
+    <div id="board-grid" class="board-grid"></div>
+    <div id="board-add" class="chips" hidden></div>
+  </div>
   <div id="drawer-back" class="drawer-back"></div>
   <nav id="drawer" class="drawer" data-i18n-label="tabs.menu">
     <div class="drawer-head">
@@ -856,7 +1101,7 @@
   </nav>
   <div id="pending-bar" class="pending-bar" role="status" hidden>
     <span id="pending-text"></span>
-    <button id="pending-cancel" class="pill small ghost" type="button" data-i18n="pending.cancel"></button>
+    <button id="pending-see" class="pill small ghost" type="button" data-i18n="pending.see"></button>
   </div>
   <nav id="fav-bar" class="fav-bar" data-i18n-label="favs.bar" hidden></nav>
   <nav id="tabbar" class="tabbar" data-i18n-label="tabs.bar" hidden></nav>
@@ -874,6 +1119,127 @@
         <button value="yes" id="confirm-yes" class="pill danger-fill"></button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="livend" class="sheet" aria-labelledby="livend-title">
+    <h2 id="livend-title" data-i18n="livend.ask"></h2>
+    <p data-i18n="livend.body"></p>
+    <label id="livend-lights-row" class="check-row" hidden><input id="livend-lights" type="checkbox"> <span data-i18n="livend.lights"></span></label>
+    <button id="livend-raid" class="link-btn" type="button" data-i18n="raid.first" hidden></button>
+    <div class="sheet-actions">
+      <button id="livend-no" class="pill ghost" type="button" data-i18n="confirm.cancel"></button>
+      <button id="livend-yes" class="pill danger-fill" type="button" data-i18n="livend.open"></button>
+    </div>
+  </dialog>
+
+  <dialog id="livend-done" class="sheet" aria-labelledby="livend-done-title">
+    <h2 id="livend-done-title" data-i18n="livend.done"></h2>
+    <ul id="livend-sum" class="notes-list"></ul>
+    <button id="livend-clips" class="pill wide" type="button" hidden></button>
+    <button id="livend-copy" class="pill wide ghost" type="button" data-i18n="livend.copy"></button>
+    <div class="sheet-actions"><button id="livend-close" class="pill" type="button" data-i18n="livend.close"></button></div>
+  </dialog>
+
+  <dialog id="lag-big" class="lag-big" aria-labelledby="lag-big-head">
+    <p id="lag-big-head" role="status"></p>
+    <p id="lag-big-usual"></p>
+    <p id="lag-big-do"></p>
+    <div class="sheet-actions">
+      <button id="lag-big-again" class="pill ghost" type="button" data-i18n="lag.again"></button>
+      <button id="lag-big-close" class="pill" type="button" data-i18n="press.close"></button>
+    </div>
+  </dialog>
+
+  <dialog id="clip-name-ask" class="sheet" aria-labelledby="clip-label-title">
+    <form method="dialog">
+      <h2 id="clip-label-title" data-i18n="clips.name_title"></h2>
+      <input id="clip-label" class="text" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-labelledby="clip-label-title">
+      <div class="sheet-actions"><button value="no" class="pill ghost" data-i18n="confirm.cancel" formnovalidate type="button" id="clip-label-no"></button><button value="yes" class="pill" type="submit" data-i18n="clips.name_ok"></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="clip-sheet" class="sheet" aria-labelledby="clip-name">
+    <h2 id="clip-name"></h2>
+    <p id="clip-wait" role="status" data-i18n="clips.loading"></p>
+    <div id="clip-work" hidden>
+      <div class="clip-look"><img id="clip-img" alt=""><span id="clip-window" aria-hidden="true"></span></div>
+      <div id="clip-trim" class="clip-trim">
+        <div id="clip-strip" class="clip-strip" aria-hidden="true"></div>
+        <input id="clip-start" type="range" min="0" step="0.1" data-i18n-label="clips.start">
+        <input id="clip-end" type="range" min="0" step="0.1" data-i18n-label="clips.end">
+      </div>
+      <p id="clip-length" class="detail" role="status"></p>
+      <div id="clip-zones" class="chips"></div>
+      <label class="check-row"><input id="clip-mute" type="checkbox"> <span data-i18n="clips.mute"></span></label>
+      <p class="detail" data-i18n="clips.note"></p>
+    </div>
+    <div class="sheet-actions">
+      <button id="clip-no" class="pill ghost" type="button" data-i18n="confirm.cancel"></button>
+      <button id="clip-go" class="pill" type="button" data-i18n="clips.go" disabled></button>
+    </div>
+  </dialog>
+
+  <dialog id="scan-sheet" class="sheet scan-sheet" aria-labelledby="scan-title">
+    <h2 id="scan-title" data-i18n="scan.title"></h2>
+    <p id="scan-msg" class="detail" role="status"></p>
+    <div id="scan-crop" class="scan-crop" hidden>
+      <canvas id="scan-canvas"></canvas>
+      <svg id="scan-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon></polygon></svg>
+      <div id="scan-handles"></div>
+    </div>
+    <div id="scan-crop-actions" class="sheet-actions" hidden>
+      <button id="scan-again" class="pill ghost" type="button" data-i18n="scan.again"></button>
+      <button id="scan-ok" class="pill" type="button" data-i18n="scan.ok"></button>
+    </div>
+    <div id="scan-done" hidden>
+      <ul id="scan-pages" class="scan-pages"></ul>
+      <div id="scan-modes" class="chips"></div>
+      <div id="scan-weights" class="chips"></div>
+      <label class="field" for="scan-name"><span data-i18n="scan.name"></span></label>
+      <input id="scan-name" class="text" type="text" maxlength="80" autocomplete="off" enterkeyhint="done">
+      <button id="scan-more" class="pill wide ghost" type="button" data-i18n="scan.more"></button>
+      <button id="scan-send" class="pill wide" type="button"></button>
+    </div>
+    <button id="scan-close" class="link-btn" type="button" data-i18n="confirm.cancel"></button>
+  </dialog>
+
+  <dialog id="look-ask" class="sheet" aria-labelledby="look-title">
+    <h2 id="look-title" data-i18n="look.title"></h2>
+    <p data-i18n="look.body"></p>
+    <div class="sheet-actions">
+      <button id="look-no" class="pill ghost" type="button" data-i18n="look.no"></button>
+      <button id="look-yes" class="pill" type="button" data-i18n="look.yes"></button>
+    </div>
+  </dialog>
+
+  <dialog id="pc-ask" class="sheet" aria-labelledby="pc-ask-title">
+    <h2 id="pc-ask-title" data-i18n="lock.phone_title"></h2>
+    <p data-i18n="lock.phone_body"></p>
+    <div class="sheet-actions">
+      <button id="pc-ask-no" class="pill ghost" type="button" data-i18n="lock.phone_no"></button>
+      <button id="pc-ask-yes" class="pill" type="button" data-i18n="lock.phone_yes"></button>
+    </div>
+  </dialog>
+
+  <dialog id="pending-sheet" class="sheet tall" aria-labelledby="pending-title">
+    <h2 id="pending-title" data-i18n="pending.title"></h2>
+    <p data-i18n="pending.explain"></p>
+    <ul id="pending-list" class="pending-list"></ul>
+    <div class="sheet-actions">
+      <button id="pending-cancel" class="pill ghost" type="button" data-i18n="pending.clear"></button>
+      <button id="pending-close" class="pill" type="button" data-i18n="press.close"></button>
+    </div>
+  </dialog>
+
+  <dialog id="guide" class="sheet tall" aria-labelledby="guide-title">
+    <h2 id="guide-title"></h2>
+    <div id="guide-ask" class="two-btn" hidden>
+      <button class="pill" type="button" data-kind="ios">iPhone</button>
+      <button class="pill" type="button" data-kind="android">Android</button>
+    </div>
+    <ol id="guide-steps" class="guide-steps"></ol>
+    <button id="guide-other" class="link-btn" type="button" data-i18n="guide.other"></button>
+    <div class="sheet-actions"><button id="guide-close" class="pill" type="button" data-i18n="press.close"></button></div>
   </dialog>
 
   <dialog id="faceid" class="sheet">
@@ -923,10 +1289,17 @@
   <div id="toast" class="toast" role="status" hidden>
     <p id="toast-text"></p>
     <button id="toast-action" class="pill" type="button" hidden></button>
+    <button id="toast-fix" class="link link-btn" type="button" data-i18n="error.fix" hidden></button>
+    <button id="toast-report" class="link link-btn" type="button" data-i18n="error.report" hidden></button>
     <details id="toast-details" hidden><summary data-i18n="error.details"></summary><small id="toast-code"></small></details>
   </div>
   <dialog id="press-menu" class="sheet press-sheet" aria-labelledby="press-title">
       <p id="press-title" class="press-title"></p>
+      <p id="press-what" class="detail" hidden></p>
+      <div id="press-move" class="two-btn" hidden>
+        <button id="press-up" class="pill ghost" type="button" data-i18n="gear.up"></button>
+        <button id="press-down" class="pill ghost" type="button" data-i18n="gear.down"></button>
+      </div>
       <button id="press-help" class="pill wide" type="button" data-i18n="press.help"></button>
       <button id="press-gear" class="pill wide ghost" type="button" data-i18n="press.gear"></button>
       <button id="press-close" class="pill wide ghost" type="button" data-i18n="press.close"></button>

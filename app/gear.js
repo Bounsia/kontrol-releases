@@ -101,6 +101,24 @@ const Gear = (() => {
     document.addEventListener("pointercancel", end);
   }
 
+  /** « Monter » et « Descendre », pour qui ne peut pas glisser. */
+  function stepButton(card, back) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `gear-step gear-${back ? "up" : "down"}`;
+    b.textContent = back ? "↑" : "↓";
+    b.setAttribute("aria-label", t(back ? "gear.up" : "gear.down"));
+    b.addEventListener("click", () => {
+      const n = neighbour(card, back);
+      if (!n) return;
+      if (back) n.before(card);
+      else n.after(card);
+      card.scrollIntoView({ block: "nearest" });
+      b.focus({ preventScroll: true });
+    });
+    return b;
+  }
+
   function handleFor(card) {
     const b = document.createElement("button");
     b.type = "button";
@@ -141,7 +159,12 @@ const Gear = (() => {
   function panelFor(card) {
     const box = document.createElement("div");
     box.className = "gear-panel";
-    if (canMove(card) && (neighbour(card, true) || neighbour(card, false))) box.append(handleFor(card));
+    if (canMove(card) && (neighbour(card, true) || neighbour(card, false))) {
+      const row = document.createElement("div");
+      row.className = "gear-moves";
+      row.append(handleFor(card), stepButton(card, true), stepButton(card, false));
+      box.append(row);
+    }
     if (!canPin(card) && !partsOf(card).length) return box;
     const more = document.createElement("details");
     more.className = "gear-more";

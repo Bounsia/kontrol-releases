@@ -10,7 +10,7 @@
 const ALERTS_GUIDE = "codex.g.alerts_icon.title";
 
 const isStandalone = () => navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)")?.matches === true;
-const isAndroid = () => /Android/i.test(navigator.userAgent);
+const isAndroid = () => phoneKind() === "android";
 const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 /** L'état de la carte : safari, unsupported, denied, off ou on. */
@@ -42,15 +42,40 @@ async function refreshAlerts() {
   let history = [];
   if (mode === "on" && info.history_len > 0) history = (await callModule("alerts", "history")).history ?? [];
   // Verrouillée entre-temps : rien ne s'affiche.
-  if (session) showAlerts(mode, history);
+  if (session) {
+    showAlerts(mode, history);
+    showSnooze(info?.snooze ?? 0);
+    window.kontrolAsked?.(info);
+  }
 }
+
+// ---------- « Ne pas me déranger », pour un moment ----------
+let snoozeTimer = null;
+function showSnooze(secs) {
+  clearTimeout(snoozeTimer);
+  const on = secs > 0;
+  $("alerts-snooze").textContent = t(on ? "alerts.snooze_stop" : "alerts.snooze");
+  $("alerts-snooze").dataset.on = on ? "1" : "";
+  $("alerts-snooze-state").hidden = !on;
+  if (!on) return;
+  const until = new Date(Date.now() + secs * 1000).toLocaleTimeString(document.documentElement.lang, { hour: "2-digit", minute: "2-digit" });
+  $("alerts-snooze-state").textContent = t("alerts.snooze_until", { time: until });
+  snoozeTimer = setTimeout(() => showSnooze(0), Math.min(secs * 1000, 2 ** 31 - 1));
+}
+
+$("alerts-snooze").addEventListener("click", () => {
+  const button = $("alerts-snooze");
+  const set = (minutes) => press(button, async () => showSnooze((await callModule("alerts", "snooze", { minutes })).snooze ?? 0));
+  if (button.dataset.on) return set(0);
+  Commun.openMenu(button, [30, 60, 120, 240, 480].map((m) => ({ label: m < 60 ? t("alerts.snooze_min", { n: m }) : t("alerts.snooze_h", { n: m / 60 }), icon: "moon", run: () => set(m) })), t("alerts.snooze"));
+});
 
 function alertRow(n) {
   const at = Number(n.at);
   const when = at > 0
     ? new Date(at * 1000).toLocaleString(document.documentElement.lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
     : "";
-  return el(
+  const li = el(
     "li",
     { className: "task alert-row" },
     el(
@@ -61,7 +86,49 @@ function alertRow(n) {
     ),
     el("span", { className: "sub alert-when", textContent: when }),
   );
+  // Appui long : régler cette alerte. Un accès suspect ne se coupe jamais d'ici.
+  if (n.kind && n.kind !== "suspect" && strings[`alerts.kind.${n.kind}`]) {
+    Commun.longPress(li, (at) => tuneMenu(at, n.kind));
+    const more = el("button", { type: "button", className: "note-del", textContent: "…" });
+    more.setAttribute("aria-label", t("alerts.tune"));
+    more.addEventListener("click", () => tuneMenu(more, n.kind));
+    li.append(more);
+  }
+  return li;
 }
+
+function tuneMenu(at, kind) {
+  const name = t(`alerts.kind.${kind}`);
+  const tune = (how) => () =>
+    callModule("alerts", "tune", { kind, how }).then(
+      () => toast(t(`alerts.tuned.${how}`, { name }), how === "normal" ? {} : { duration: 8000, action: { label: t("undo.label"), run: tune("normal") } }),
+      handleError,
+    );
+  Commun.openMenu(at, [
+    { label: t("alerts.tune.tonight"), icon: "moon", run: tune("tonight") },
+    { label: t("alerts.tune.less"), icon: "bell", run: tune("less") },
+    { label: t("alerts.tune.off"), icon: "archive", danger: true, run: tune("off") },
+    { label: t("alerts.tune.normal"), icon: "refresh", run: tune("normal") },
+  ], name);
+}
+
+// ---------- « Pendant ton absence » : trois lignes, après Face ID ----------
+const AWAY_KEY = "kontrol.away";
+const leftNow = () => session && localStorage.setItem(AWAY_KEY, String(Math.floor(Date.now() / 1000)));
+document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && leftNow());
+async function showAway() {
+  const since = Number(localStorage.getItem(AWAY_KEY) || 0);
+  leftNow();
+  $("away").hidden = true;
+  if (!since || !modules.has("alerts") || !session) return;
+  const { history = [] } = await callModule("alerts", "history");
+  const missed = history.filter((n) => Number(n.at) > since);
+  if (!missed.length || !session) return;
+  $("away-list").replaceChildren(...missed.slice(0, 3).map((n) => el("li", { textContent: `${new Date(n.at * 1000).toLocaleTimeString(document.documentElement.lang, { hour: "2-digit", minute: "2-digit" })} · ${n.title}` })));
+  $("away-more").textContent = missed.length > 3 ? t("away.more", { n: missed.length - 3 }) : "";
+  $("away").hidden = false;
+}
+$("away-ok").addEventListener("click", () => ($("away").hidden = true));
 
 function showAlerts(mode, history = []) {
   $("alerts-card").dataset.mode = mode;
@@ -186,8 +253,8 @@ async function clipSend() {
   toast(t("clipboard.sent"));
 }
 
-async function clipGet() {
-  const request = callModule("clipboard", "get_text").then((r) => r.text ?? "");
+/** Copie dans le téléphone un texte que le PC est en train d'envoyer. */
+async function copyFromPc(request) {
   // Safari n'autorise la copie que pendant le geste : on lui donne une
   // promesse tout de suite, remplie quand le PC répond.
   let copied = false;
@@ -201,6 +268,12 @@ async function clipGet() {
   } catch {
     copied = false;
   }
+  return copied;
+}
+
+async function clipGet() {
+  const request = callModule("clipboard", "get_text").then((r) => r.text ?? "");
+  const copied = await copyFromPc(request);
   const text = await request;
   $("clip-text").value = text;
   refreshClipOpen();

@@ -222,9 +222,29 @@
     for (const card of main.querySelectorAll(":scope > section[id]")) card.classList.toggle("pc-off", off.has(card.id) && !KEEP.has(card.id));
   }
   placeOff();
+  function countOff() {
+    const n = readList(OFF_KEY).filter((id) => !KEEP.has(id) && $(id)).length;
+    $("cards-back").hidden = !n;
+    $("cards-back").textContent = t("settings.cards_back", { n });
+  }
   const following = () => localStorage.getItem(FOLLOW_KEY) === "1";
   window.kontrolLayout = {
     following,
+    countOff,
+    canMove: (card) => !following() && movable(card),
+    order: () => [...main.children].filter(movable).map((card) => card.id),
+    setOrder(ids) {
+      Gear.applyOrder(main, ids);
+      localStorage.setItem(ORDER_KEY, JSON.stringify(ids.slice(0, 64)));
+    },
+    canHide: (id) => !following() && !KEEP.has(id) && id !== "home-tiles",
+    hide(id, off) {
+      const list = readList(OFF_KEY).filter((x) => x !== id);
+      localStorage.setItem(OFF_KEY, JSON.stringify(off ? [...list, id] : list));
+      placeOff();
+      countOff();
+      window.kontrolTabsRefresh?.();
+    },
     /** Le rangement envoyé par le PC : appliqué s'il est nouveau (ou `force`). */
     receive(layout, force = false) {
       if (!layout || typeof layout !== "object" || !Number.isInteger(layout.rev)) return false;
@@ -242,6 +262,12 @@
       return true;
     },
   };
+  $("cards-back").addEventListener("click", () => {
+    localStorage.removeItem(OFF_KEY);
+    placeOff();
+    countOff();
+    window.kontrolTabsRefresh?.();
+  });
   const follow = $("layout-follow");
   follow.checked = following();
   follow.addEventListener("change", () => {
@@ -288,13 +314,13 @@
   pendingOn.addEventListener("change", () => {
     if (pendingOn.checked) localStorage.setItem("kontrol.pending.on", "1");
     else {
+      // Ce qui attend déjà reste dans la liste : on l'y retire soi-même.
       localStorage.removeItem("kontrol.pending.on");
-      localStorage.removeItem("kontrol.pending");
-      window.kontrolShowPending?.();
     }
   });
   $("pending-cancel").addEventListener("click", () => {
     localStorage.removeItem("kontrol.pending");
+    saveQuickNotes([]);
     window.kontrolShowPending?.();
     toast(t("pending.cancelled"));
   });
@@ -327,25 +353,55 @@
   let pressTimer = null;
   let pressed = null;
   const cancelPress = () => clearTimeout(pressTimer);
-  main.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "mouse" || e.target.closest("button, input, select, a, label, .mb-list, .notes-list")) return;
-    const section = e.target.closest("main section[data-module], main section#status");
-    if (!section) return;
-    cancelPress();
-    pressTimer = setTimeout(() => {
-      pressed = section.id === "status" ? "system-status" : section.dataset.module;
-      $("press-title").textContent = t(`module.${pressed.replaceAll("-", "_")}.name`);
-      $("press-gear").hidden = $("gear-open").hidden || document.body.classList.contains("simple");
-      if (!press.open) press.showModal(); // Échap la ferme, la page derrière ne se lit plus
-    }, 650);
-  });
+  // (le geste est dans soulever.js : relâché sans bouger, il ouvre ce menu).
+  window.kontrolCardMenu = (section) => {
+    pressed = section.id === "status" ? "system-status" : (section.dataset.module ?? null);
+    $("press-title").textContent = pressed ? t(`module.${pressed.replaceAll("-", "_")}.name`) : (section.querySelector("h2, summary")?.textContent.trim() ?? "");
+    $("press-what").hidden = true;
+    $("press-help").hidden = !pressed;
+    $("press-gear").hidden = $("gear-open").hidden || document.body.classList.contains("simple");
+    if (!press.open) press.showModal(); // Échap la ferme, la page derrière ne se lit plus
+  };
   for (const ev of ["pointerup", "pointercancel", "pointermove", "scroll"]) main.addEventListener(ev, (e) => {
     if (ev !== "pointermove" || Math.abs(e.movementX) + Math.abs(e.movementY) > 6) cancelPress();
   }, { passive: true });
   main.addEventListener("contextmenu", (e) => {
     if (press.open) e.preventDefault();
   });
+  // Appui long sur un bouton : « C'est quoi ? ». Les boutons qui ont déjà leur
+  // appui long (menu, maintenir) gardent le leur, et le bouton ne part pas.
+  let swallow = null;
+  main.addEventListener("pointerdown", (e) => {
+    const b = e.target.closest("button");
+    const section = b?.closest("section[data-tab]");
+    if (e.pointerType === "mouse" || !section || section.id === "home-tiles" || b.dataset.press || b.holdRun || press.open || document.body.matches(".gear-on")) return;
+    cancelPress();
+    pressTimer = setTimeout(() => {
+      pressed = (b.closest("[data-module]") ?? section).dataset.module ?? (section.id === "status" ? "system-status" : null);
+      const about = Commun.whatIs(b, pressed);
+      if (!about) return;
+      swallow = b;
+      haptic();
+      $("press-title").textContent = Commun.nameOf(b);
+      $("press-what").textContent = about;
+      $("press-what").hidden = false;
+      $("press-help").hidden = !pressed;
+      $("press-gear").hidden = true;
+      $("press-move").hidden = true;
+      press.showModal();
+    }, 650);
+  });
+  document.addEventListener("click", (e) => {
+    if (!swallow) return;
+    const same = swallow.contains(e.target);
+    swallow = null;
+    if (!same) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
   const closePress = () => {
+    $("press-what").hidden = true;
+    $("press-help").hidden = false;
     if (press.open) press.close();
     pressed = null;
   };
@@ -439,8 +495,10 @@
     const text = linkText();
     if (linkState === "down") {
       toast(text, { error: true, duration: 10000, action: { label: t("link.help"), run: () => openCodex(DOWN_GUIDES[downWhy] ?? OFFLINE_GUIDE) } });
-    } else {
+    } else if (linkState === "idle") {
       toast(text);
+    } else {
+      window.kontrolVia(linkState === "slow" ? text : t("link.time", { ms: Math.max(1, Math.round(lastMs)) })).then((line) => toast(line, { duration: 6000 }));
     }
   });
 

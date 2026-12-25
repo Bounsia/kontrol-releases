@@ -170,6 +170,7 @@ async function enter() {
   flushQuickNotes().catch(() => {});
   showAlertCard();
   window.kontrolEntered?.();
+  window.kontrolLook?.entered().catch(() => {});
 }
 
 // ---------- Écran Live (live.js, commun avec le PC) ----------
@@ -230,6 +231,7 @@ window.openGuide = (id) => {
 
 // ---------- Codex (le moteur est dans codex.js, commun avec le PC) ----------
 const codexEnabled = () => modules;
+const codexKnown = () => Boolean(session);
 
 /** La carte d'un module sur le téléphone, si elle est affichée. */
 function phoneCard(id) {
@@ -243,8 +245,10 @@ const DO_NOW = { power: '[data-power="lock"]', media: '[data-media="play_pause"]
 
 /** Une fiche mène à la carte de son module ; un module éteint s'allume sur le PC. */
 function codexActions(entry) {
-  if (!entry.module) return [];
+  // Verrouillé, ou PC injoignable : le texte se lit, les boutons ne serviraient à rien.
+  if (!entry.module || !session) return [];
   if (!modules.has(entry.module)) {
+    if (netDown) return [];
     if (!mayEnable.has(entry.module)) return [el("span", { className: "detail", textContent: t("codex.enable_on_pc") })];
     const name = t(codexModuleKey(entry.module));
     const on = el("button", { type: "button", className: "pill small", textContent: t("codex.enable_now") });
@@ -272,7 +276,7 @@ function codexActions(entry) {
   });
   // « Faire maintenant » : appuie sur le vrai bouton, pour ce qui est sans danger.
   const real = DO_NOW[entry.module] && document.querySelector(DO_NOW[entry.module]);
-  if (!real || real.closest("[hidden]")) return [b];
+  if (netDown || !real || real.closest("[hidden]")) return [b];
   const act = el("button", { type: "button", className: "pill small", textContent: t("codex.do_now", { what: (real.getAttribute("aria-label") || real.querySelector("span")?.textContent || real.textContent).trim() }) });
   act.addEventListener("click", () => real.click());
   return [act, b];
@@ -347,7 +351,7 @@ function wirePull() {
 }
 
 /** Alerte touchée : après Face ID, on arrive sur la bonne carte. */
-const ALERT_CARDS = { gpu_hot: "x-gpu", disk_full: "x-disks", crash: "x-tasks", reminder: "x-notes", live_break: "x-stream", internet_back: "x-network", task_done: "x-timer", dust: "x-dust" };
+const ALERT_CARDS = { shutdown_soon: "autoshutdown-banner", macro_auto: "x-macros", clips_leaving: "x-clips", steam_big: "x-steam", away: "control", app_done: "x-tasks", app_closed: "x-tasks", gpu_hot: "x-gpu", disk_full: "x-disks", crash: "x-tasks", reminder: "x-notes", live_break: "x-stream", mic_muted: "x-mic", live_plan: "x-live-prep", record_low: "x-stream", internet_back: "x-network", task_done: "x-timer", dust: "x-dust" };
 let alertCard = "";
 function openFromAlert() {
   const fromUrl = location.hash.match(/^#alerte=([a-z_]{1,30})$/)?.[1];
@@ -363,6 +367,8 @@ function openFromAlert() {
 function showAlertCard() {
   const card = alertCard && document.getElementById(alertCard);
   alertCard = "";
+  // Le PC va s'éteindre : « Annuler » tout de suite, sans attendre le prochain tour.
+  if (card?.id === "autoshutdown-banner") return void (modules.has("autoshutdown") && refreshCountdown().catch((e) => handleError(e, { quiet: true })));
   if (!card || card.hidden) return;
   window.kontrolTabsGo?.(card.dataset.tab);
   card.classList.remove("folded");

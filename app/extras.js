@@ -271,6 +271,9 @@ let streamState = null;
 // « Couper le live » dans ces états, « Lancer le live » sinon (comme l'écran Live).
 const STREAM_ON_AIR = ["live", "starting", "reconnecting"];
 
+// « 5 h » au-delà d'une heure (c'est une estimation), « 40 min » en dessous.
+const recLeft = (min) => (min >= 60 ? `${Math.floor(min / 60)} h` : `${min} min`);
+
 async function refreshStream() {
   try {
     streamState = await callModule("stream", "status");
@@ -279,6 +282,7 @@ async function refreshStream() {
   }
   // L'écran Live (téléphone) ou la page Live (PC), si l'hôte en a un.
   $("stream-open-live").hidden = typeof window.openLive !== "function";
+  KontrolCacher.paint($("stream-hide"), streamState, (b, work) => press(b, () => work().finally(refreshStream)));
   if (!streamState.ready) {
     // Streamlabs fermé ou jeton manquant : on le dit, sans boutons.
     $("stream-state").textContent = t(streamState.message_key ?? "error.stream.unreachable");
@@ -292,13 +296,17 @@ async function refreshStream() {
   $("stream-state").classList.remove("is-note");
   const live = STREAM_ON_AIR.includes(streamState.live);
   const rec = streamState.recording === true;
-  $("stream-state").textContent = t(`stream.state_${streamState.live ?? "offline"}`) + (rec ? ` · ${t("stream.recording")}` : "");
+  $("stream-state").textContent = t(`stream.state_${streamState.live ?? "offline"}`) + (rec ? ` · ${t("stream.recording")}` : "") + (rec && streamState.rec_left_min != null ? ` (${t("stream.rec_left", { time: recLeft(streamState.rec_left_min) })})` : "");
   $("stream-card").classList.toggle("on-air", live);
   $("stream-actions").hidden = false;
   $("stream-live").textContent = t(live ? "stream.stop" : "stream.start");
   $("stream-live").classList.toggle("danger-fill", live);
+  $("stream-live").dataset.air = Live.airTone(streamState);
+  window.kontrolLiveEnd?.(live);
   $("stream-rec").textContent = t(rec ? "stream.rec_stop" : "stream.rec_start");
   const scenes = $("stream-scenes");
+  // De nouvelles images : la liste se repeint une fois lues.
+  Live.readShots(streamState.shots).then((fresh) => fresh && streamState.ready && [...scenes.children].forEach((b, i) => streamState.scenes[i] && Live.paintScene(b, streamState.scenes[i])));
   syncRows(
     scenes,
     streamState.scenes,
@@ -309,7 +317,7 @@ async function refreshStream() {
       return b;
     },
     (b, s) => {
-      if (b.textContent !== s.name) b.textContent = s.name;
+      Live.paintScene(b, s);
       b.setAttribute("aria-pressed", String(s.id === streamState.scene));
     },
   );
@@ -411,6 +419,9 @@ async function refreshGameMode() {
     ? t("game_mode.state", { n: gameMode.apps.length, open: gameMode.open.length })
     : t("game_mode.empty");
   $("gm-run").disabled = gameMode.open.length === 0;
+  const back = gameMode.reopen ?? [];
+  $("gm-reopen").hidden = !back.length;
+  $("gm-reopen").textContent = t("game_mode.reopen", { list: back.join(", ") });
 }
 
 function openGamePicker() {
@@ -447,6 +458,8 @@ function steamCover(g) {
   const box = el("span", { className: "steam-cover", textContent: g.name.slice(0, 1).toUpperCase() });
   box.setAttribute("aria-hidden", "true");
   const show = (art) => art && box.replaceChildren(el("img", { src: art, alt: "", loading: "lazy" }));
+  // Les autres boutiques ne gardent pas de pochette sur le PC : une lettre.
+  if (!g.appid) return box;
   if (covers.has(g.appid)) {
     show(covers.get(g.appid));
     return box;
@@ -460,6 +473,15 @@ function steamCover(g) {
   });
   return box;
 }
+// Un jeu Steam a un numéro ; un jeu d'une autre boutique, un nom de liste.
+const gameId = (g) => g.key ?? g.appid;
+const STORES = { steam: "Steam", epic: "Epic Games", battlenet: "Battle.net", ubisoft: "Ubisoft" };
+/** Lance un jeu de la liste (ici, au tirage ou depuis l'accueil). */
+async function launchGame(id, name) {
+  const r = await callModule("steam", "launch", typeof id === "string" ? { key: id } : { appid: id });
+  // Battle.net ouvre la page du jeu : c'est à la personne d'appuyer sur « Jouer ».
+  toast(t(r?.store === "battlenet" ? "steam.opened" : "steam.launched", { name }));
+}
 /** « aujourd'hui », « hier » ou la date. */
 function playedOn(at) {
   const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at * 1000).setHours(0, 0, 0, 0)) / 86_400_000);
@@ -468,8 +490,11 @@ function playedOn(at) {
 }
 
 async function refreshSteam() {
-  const { games } = await callModule("steam", "list");
-  window.kontrolPinnable?.("steam", games.map((g) => ({ id: g.appid, label: g.name })));
+  const all = await callModule("steam", "list");
+  const { games, steam } = all;
+  // Sans Steam : ni semaine de jeu, ni téléchargements à ouvrir.
+  for (const id of ["steam-week", "steam-downloads"]) $(id)?.toggleAttribute("hidden", steam === false);
+  window.kontrolPinnable?.("steam", games.map((g) => ({ id: gameId(g), label: g.name })));
   const wanted = ($("steam-find")?.value ?? "").trim().toLowerCase();
   const shown = wanted ? games.filter((g) => g.name.toLowerCase().includes(wanted)).slice(0, 20) : steamAll ? games : games.slice(0, 6);
   $("steam-list").replaceChildren(
@@ -478,21 +503,19 @@ async function refreshSteam() {
         "button",
         { type: "button", className: "row-btn steam-row" },
         steamCover(g),
-        el("span", { className: "steam-text" }, el("span", { textContent: g.name }), el("span", { className: "sub", textContent: g.last_played ? t("steam.last", { date: playedOn(g.last_played) }) : t("steam.never") })),
-        el("span", { className: "sub", textContent: t("steam.play") }),
+        el("span", { className: "steam-text" }, el("span", { textContent: g.name }), el("span", { className: "sub", textContent: [STORES[g.store], g.last_played ? t("steam.last", { date: playedOn(g.last_played) }) : g.appid ? t("steam.never") : ""].filter(Boolean).join(" · ") })),
+        el("span", { className: "sub", textContent: t(g.store === "battlenet" ? "steam.open" : "steam.play") }),
       );
       b.addEventListener("click", () =>
-        press(b, async () => {
-          await callModule("steam", "launch", { appid: g.appid });
-          toast(t("steam.launched", { name: g.name }));
-        }),
+        press(b, () => launchGame(gameId(g), g.name)),
       );
       return b;
     }),
   );
   let recent = $("steam-recent");
   if (!recent) $("steam-list").before((recent = el("p", { id: "steam-recent", className: "mini-label", textContent: t("steam.recent") })));
-  recent.hidden = Boolean(wanted) || !games.some((g) => g.last_played);
+  // Un jeu dont la date est inconnue dans la liste : le titre serait faux.
+  recent.hidden = Boolean(wanted) || !shown.length || shown.some((g) => !g.last_played);
   $("steam-more").hidden = games.length <= 6;
   $("steam-more").textContent = t(steamAll ? "steam.less" : "steam.more");
   // Beaucoup de jeux : un champ pour en trouver un.
@@ -505,6 +528,45 @@ async function refreshSteam() {
   }
   if (find) find.hidden = games.length <= 6;
   $("steam-empty").hidden = games.length > 0;
+  drawGames = games;
+  window.kontrolQuotidien?.games(all, shown);
+  window.kontrolLastGames?.(games);
+  $("steam-draw").hidden = games.length < 2;
+}
+
+// ---------- « À quoi je joue ce soir ? » ----------
+let drawGames = [];
+let drawn = null;
+const NEVER_KEY = "kontrol.draw.never";
+const neverList = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(NEVER_KEY) || "[]");
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+};
+function drawGame() {
+  const never = neverList();
+  const month = Date.now() / 1000 - 30 * 86400;
+  const pool = drawGames.filter((g) => !never.includes(gameId(g)) && (!$("draw-old").checked || (g.last_played ?? 0) < month));
+  // Pas deux fois le même de suite, s'il y a le choix.
+  const from = pool.length > 1 ? pool.filter((g) => !drawn || gameId(g) !== gameId(drawn)) : pool;
+  drawn = from[Math.floor(Math.random() * from.length)] ?? null;
+  $("draw-box").hidden = false;
+  $("draw-reset").hidden = !never.length;
+  $("draw-play").disabled = $("draw-never").disabled = !drawn;
+  const name = $("draw-name");
+  if (!drawn) return void (name.textContent = t("draw.none"));
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return void (name.textContent = drawn.name);
+  const last = drawn;
+  let left = 8;
+  const spin = () => {
+    if (drawn !== last) return; // un autre tirage a commencé
+    name.textContent = left ? pool[Math.floor(Math.random() * pool.length)].name : last.name;
+    if (left--) setTimeout(spin, 70);
+  };
+  spin();
 }
 
 /** Ta semaine de jeu : lue seulement quand tu ouvres le bloc (rien n'est
@@ -531,6 +593,7 @@ async function refreshUpdatesPc() {
       el("li", { className: "week-row" }, el("span", { textContent: g.name }), el("span", { className: "sub", textContent: g.percent == null ? t("updates_pc.waiting") : t("updates_pc.percent", { n: g.percent }) })),
     ),
   );
+  window.kontrolTask?.("steam", s.games);
   $("upd-games-none").textContent = !s.steam ? t("error.steam.not_found") : s.games.length ? "" : t("updates_pc.games_ok");
   $("upd-steam").hidden = !s.steam;
   $("upd-drivers").replaceChildren(
@@ -681,14 +744,17 @@ async function refreshNowPlaying() {
 
 // ---------- Profils de son ----------
 async function refreshProfiles() {
-  const { profiles } = await callModule("sound-profiles", "list");
+  const { profiles, can_restore } = await callModule("sound-profiles", "list");
+  window.kontrolQuotidien?.volumes("sound-profiles", $("sp-list"), Boolean(can_restore), refreshProfiles);
   $("sp-list").replaceChildren(
     ...profiles.map((name) => {
       const apply = el("button", { type: "button", className: "chip-btn", textContent: name });
       apply.addEventListener("click", () =>
         press(apply, async () => {
           await callModule("sound-profiles", "apply", { name });
-          toast(t("sound_profiles.applied", { name }));
+          // « Annuler », puis le bouton de la carte : les volumes d'avant.
+          undoable(t("sound_profiles.applied", { name }), () => callModule("sound-profiles", "restore").then(refreshProfiles));
+          await refreshProfiles();
         }),
       );
       const del = el("button", { type: "button", className: "chip-x", textContent: "×" });
@@ -733,6 +799,7 @@ async function refreshProfils(s) {
 async function refreshPowerPlan(s) {
   s ??= await callModule("power-plan", "list");
   const plans = s.plans ?? [];
+  $("pp-auto").checked = s.auto === true;
   const active = plans.find((p) => p.active);
   $("pp-state").textContent = active ? t("power_plan.active", { name: planName(active) }) : t("power_plan.unknown");
   $("pp-list").replaceChildren(
@@ -876,7 +943,9 @@ async function refreshTasks() {
           await refreshTasks();
         }),
       );
-      row.append(kill);
+      // Sur le téléphone : être prévenu quand il a fini.
+      const watch = window.kontrolWatchApp?.(a.name);
+      row.append(...(watch ? [watch, kill] : [kill]));
       return row;
     },
     (row, a) => {
@@ -1063,6 +1132,7 @@ async function refreshSoundboard() {
   $("sb-grid").replaceChildren(
     ...r.sounds.map((s) => {
       const b = el("button", { type: "button", className: "sb-btn", textContent: s.label });
+      if (s.icon) b.prepend(Commun.icon(s.icon));
       Commun.dress(b, s.color);
       b.addEventListener("click", () => press(b, () => callModule("soundboard", "play", { id: s.id })));
       return b;
@@ -1070,7 +1140,7 @@ async function refreshSoundboard() {
   );
   $("sb-stop").hidden = !r.sounds.length;
   if (editing && !sbDraft) {
-    sbDraft = { sounds: r.sounds.map(({ label, path, color }) => ({ label, path, ...(color ? { color } : {}) })), volume: r.volume };
+    sbDraft = { sounds: r.sounds.map(({ label, path, color, icon }) => ({ label, path, ...(color ? { color } : {}), ...(icon ? { icon } : {}) })), volume: r.volume };
     paintSoundboardEditor();
   }
 }
@@ -1082,8 +1152,11 @@ function paintSoundboardEditor() {
     ...sbDraft.sounds.map((s, i) => {
       const name = el("input", { type: "text", className: "text", maxLength: 24, value: s.label, ariaLabel: t("soundboard.name") });
       name.addEventListener("input", () => (s.label = name.value));
-      name.addEventListener("change", keepSounds);
-      const look = Commun.lookButton(s, keepSounds, { icons: false });
+      name.addEventListener("change", () => {
+        s.icon ??= soundIcon(s.label);
+        keepSounds();
+      });
+      const look = Commun.lookButton(s, keepSounds);
       const file = el("span", { className: "detail sb-file", textContent: s.path.split(/[\\/]/).pop(), title: s.path });
       const del = el("button", { type: "button", className: "icon-btn", textContent: "✕", ariaLabel: t("soundboard.remove", { name: s.label }) });
       del.addEventListener("click", () => {
@@ -1109,6 +1182,13 @@ function paintSoundboardEditor() {
   );
 }
 
+/** Une icône proposée selon le nom du son ; on peut la changer. */
+const SOUND_ICONS = [
+  [/klaxon|horn|alarm|sir[eè]ne|buzz/i, "bolt"], [/applau|bravo|clap|gg|win|victoire/i, "cup"], [/rire|laugh|lol|mdr/i, "chat"], [/music|jingle|intro|outro|chanson|beat/i, "music"],
+  [/merci|love|coeur|cœur|bisou/i, "heart"], [/nuit|night|dodo/i, "moon"], [/jeu|game|kill|headshot/i, "gamepad"], [/abo|sub|star/i, "star"],
+];
+const soundIcon = (label) => SOUND_ICONS.find(([re]) => re.test(label))?.[1] ?? "sound";
+
 /** Gardé tout de suite : plus de bouton « Enregistrer » à ne pas oublier. */
 async function keepSounds() {
   if (sbDraft.sounds.some((s) => !s.label.trim())) return;
@@ -1127,7 +1207,7 @@ async function addSound() {
   const path = await window.__TAURI__.dialog.open({ multiple: false, directory: false, filters: [{ name: t("filter.sounds"), extensions: ["mp3", "wav"] }] });
   if (!path) return;
   const label = path.split(/[\\/]/).pop().replace(/\.(mp3|wav)$/i, "").slice(0, 24);
-  sbDraft.sounds.push({ label, path });
+  sbDraft.sounds.push({ label, path, icon: soundIcon(label) });
   $("sb-edit").open = true;
   paintSoundboardEditor();
   await keepSounds();
@@ -1164,7 +1244,7 @@ async function addDroppedSounds(paths) {
       break;
     }
     if (sbDraft.sounds.some((s) => s.path === path)) continue;
-    sbDraft.sounds.push({ label: path.split(/[\\/]/).pop().replace(/\.(mp3|wav)$/i, "").slice(0, 24), path });
+    sbDraft.sounds.push({ label: path.split(/[\\/]/).pop().replace(/\.(mp3|wav)$/i, "").slice(0, 24), path, icon: soundIcon(path) });
     added += 1;
   }
   $("sb-edit").open = true;
@@ -1178,6 +1258,7 @@ async function refreshTimer(s) {
   // Un PC resté en 1.0 n'a qu'un minuteur, sans numéro.
   const timers = s.timers ?? (s.running ? [{ id: null, label: s.label, seconds_left: s.seconds_left }] : []);
   const only = (x) => (x.id == null ? {} : { id: x.id });
+  window.kontrolTask?.("timer", timers);
   $("timer-running").hidden = !timers.length;
   $("timer-setup").hidden = timers.length >= (s.max ?? 1);
   syncRows(
@@ -1205,13 +1286,16 @@ async function refreshTimer(s) {
   );
   $("timer-done").hidden = timers.length > 0 || s.finished_at == null;
   if (!timers.length && s.finished_at != null) $("timer-done").textContent = t("timer.done", { label: s.finished_label || t("timer.title") });
-  // Les 3 dernières durées lancées d'ici, en premier.
-  const recent = recentTimers();
+  // Tes trois durées habituelles d'abord (gardées par le PC ; sinon, les
+  // dernières lancées d'ici).
+  const recent = s.favorites?.length ? s.favorites : recentTimers();
   document.querySelectorAll("[data-timer]").forEach((b, i) => {
     const m = [...new Set([...recent, 5, 10, 15, 30])][i];
     b.dataset.timer = m;
     b.textContent = `${m} min`;
+    b.classList.toggle("usual", Boolean(s.favorites?.includes(m)));
   });
+  window.kontrolQuotidien?.timer(s);
 }
 
 const TIMERS_KEY = "kontrol.timers";
@@ -1253,7 +1337,7 @@ async function refreshMacros(s) {
     (m) => m.id,
     (m) => {
       const b = el("button", { type: "button", className: "macro-btn" }, el("span", { className: "macro-ico" }), el("span", { className: "macro-name" }), el("span", { className: "sub" }));
-      b.addEventListener("click", () => press(b, () => runMacro(b.macro)));
+      b.addEventListener("click", () => press(b, async () => (await window.kontrolQuotidien?.dryRun(b.macro)) || runMacro(b.macro)));
       // Un appui long (ou un clic droit) montre les étapes.
       Commun.longPress(b, () => showMacroSteps(b.macro));
       return b;
@@ -1266,16 +1350,17 @@ async function refreshMacros(s) {
         Commun.dress(b, m.color);
       }
       b.querySelector(".macro-name").textContent = m.label;
-      b.querySelector(".sub").textContent = t(m.steps === 1 ? "macros.step_one" : "macros.steps", { n: m.steps });
+      b.querySelector(".sub").textContent = `${t(m.steps === 1 ? "macros.step_one" : "macros.steps", { n: m.steps })}${m.auto ? ` · ${t("macros.auto.badge")}` : ""}`;
       b.disabled = Boolean(running);
       b.classList.toggle("playing", running?.id === m.id);
     },
   );
   window.kontrolPinnable?.("macros", s.macros);
   window.kontrolMacroStatus?.(s); // l'éditeur du PC suit la lecture
+  window.kontrolQuotidien?.macros(s);
   $("macros-empty").hidden = s.macros.length > 0;
   $("macros-run").hidden = !running;
-  if (running) $("macros-progress").textContent = t("macros.running", running);
+  if (running) $("macros-progress").textContent = t(running.step ? "macros.running" : "macros.auto.soon", running);
   const last = $("macros-last");
   last.hidden = !s.last || Boolean(running);
   if (s.last && !running) {
@@ -1388,9 +1473,40 @@ async function refreshRgb(s) {
   if (!s.held) rgbChosen = null;
   document.querySelectorAll("[data-rgb]").forEach((b) => b.setAttribute("aria-pressed", String(!s.scene && b.dataset.rgb === rgbChosen)));
   showRgbScenes(s);
+  showRgbCover(s);
+  window.kontrolQuotidien?.lights(s);
   const edit = $("rgb-edit");
   if (edit) edit.hidden = !s.ready || !s.devices.length;
   showRgbRivals(s);
+}
+
+/** L'ambiance « Pochette » : les lumières suivent la musique en cours. */
+function showRgbCover(s) {
+  const after = $("rgb-scenes");
+  if (!after || !s.cover) return;
+  let row = $("rgb-cover-row");
+  if (!row) {
+    const box = el("input", { type: "checkbox", id: "rgb-cover" });
+    const text = el("span", {}, el("strong", { textContent: t("rgb.cover") }), el("small", { id: "rgb-cover-note" }));
+    row = el("label", { id: "rgb-cover-row", className: "check-row rgb-cover" }, box, text, el("span", { id: "rgb-cover-dot", className: "rgb-cover-dot", hidden: true }));
+    box.addEventListener("change", async () => {
+      const on = box.checked;
+      try {
+        await callModule("rgb", "cover", { on });
+      } catch (e) {
+        box.checked = !on;
+        return handleError(e);
+      }
+      refreshRgb().catch(quiet);
+    });
+    after.after(row);
+  }
+  $("rgb-cover").checked = s.cover.on;
+  // Sans le module qui lit la musique, on dit lequel allumer.
+  $("rgb-cover").disabled = !s.cover.music && !s.cover.on;
+  $("rgb-cover-note").textContent = t(!s.cover.music ? "error.rgb.no_music" : s.cover.on && !s.cover.color ? "rgb.cover_waiting" : "rgb.cover_hint");
+  $("rgb-cover-dot").hidden = !s.cover.color;
+  if (s.cover.color) $("rgb-cover-dot").style.background = s.cover.color;
 }
 
 /** Les ambiances du studio (réglées sur le PC, onglet Lumières) : un
@@ -1543,6 +1659,33 @@ function wireExtras() {
     press(e.currentTarget, async () => {
       const { closed } = await callModule("game-mode", "run");
       toast(t("game_mode.done", { n: closed }));
+      setTimeout(() => refreshGameMode().catch(quiet), 2500);
+    }),
+  );
+  $("pp-auto")?.addEventListener("change", async (e) => {
+    const wanted = e.target.checked;
+    try {
+      await callModule("power-plan", "auto", { on: wanted });
+    } catch (err) {
+      e.target.checked = !wanted;
+      handleError(err);
+    }
+  });
+  on("steam-draw", drawGame);
+  on("draw-again", drawGame);
+  on("draw-reset", () => (localStorage.removeItem(NEVER_KEY), drawGame()));
+  on("draw-never", () => {
+    if (drawn) localStorage.setItem(NEVER_KEY, JSON.stringify([...neverList(), gameId(drawn)].slice(-200)));
+    drawGame();
+  });
+  $("draw-old")?.addEventListener("change", drawGame);
+  on("draw-play", (e) =>
+    press(e.currentTarget, () => launchGame(gameId(drawn), drawn.name)),
+  );
+  on("gm-reopen", (e) =>
+    press(e.currentTarget, async () => {
+      const { opened, missing } = await callModule("game-mode", "reopen");
+      toast(missing.length ? t("game_mode.reopen_missing", { list: missing.join(", ") }) : t("game_mode.reopened", { n: opened }), { error: missing.length > 0 });
       setTimeout(() => refreshGameMode().catch(quiet), 2500);
     }),
   );
@@ -1708,7 +1851,8 @@ function wireExtras() {
     const count = () => ($("message-count").textContent = `${text.value.length} / 280`);
     text.addEventListener("input", count);
     for (const k of ["food", "call", "leave"]) {
-      const b = el("button", { type: "button", className: "chip-btn", textContent: t(`message.ready.${k}`) });
+      const b = el("button", { type: "button", className: "chip-btn" });
+      b.dataset.i18n = `message.ready.${k}`; // les textes n'arrivent qu'après
       b.addEventListener("click", () => {
         text.value = b.textContent;
         count();

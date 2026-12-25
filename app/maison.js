@@ -197,5 +197,18 @@
     return Promise.race([work, new Promise((_, reject) => signal.addEventListener("abort", () => reject(stopped())))]);
   }
 
-  window.kontrolHome = { take, keep, undo, learn, pcFetch, on: () => Boolean(home) };
+  /** Par où passe la liaison en ce moment : « home », « tailscale », ou « »
+   *  quand le navigateur ne le dit pas. */
+  async function via() {
+    if (!link) return "";
+    const stats = [...(await link.pc.getStats()).values()];
+    const chosen = stats.find((s) => s.type === "transport" && s.selectedCandidatePairId)?.selectedCandidatePairId;
+    const pair = stats.find((s) => s.type === "candidate-pair" && (chosen ? s.id === chosen : s.nominated && s.state === "succeeded"));
+    const far = stats.find((s) => s.id === pair?.remoteCandidateId);
+    const ip = far?.address ?? far?.ip ?? "";
+    if (!goodAddress(`${ip}:1`)) return "";
+    return ip.startsWith("100.") ? "tailscale" : "home";
+  }
+
+  window.kontrolHome = { via, take, keep, undo, learn, pcFetch, on: () => Boolean(home) };
 })();

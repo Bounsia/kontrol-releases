@@ -55,7 +55,41 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $t("twt-clip").addEventListener("click", () => run($t("twt-clip"), "clip", {}, t("twitch.clip_done")));
   $t("twt-marker").addEventListener("click", () => run($t("twt-marker"), "marker", { description: "Kontrol" }, t("twitch.marker_done")));
-  $t("twt-save").addEventListener("click", () => run($t("twt-save"), "set_info", { title: $t("twt-title").value }, t("twitch.saved_info")));
+  // Titres préférés, avec leur catégorie, gardés sur ce téléphone (10 au plus).
+  const FAVS = "kontrol.titles";
+  let current = null;
+  const favs = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem(FAVS) || "[]");
+      return Array.isArray(v) ? v.filter((x) => typeof x?.title === "string") : [];
+    } catch {
+      return [];
+    }
+  };
+  function paintFavs() {
+    const list = favs();
+    $t("twt-keep").hidden = !current?.title || list.length >= 10 || list.some((x) => x.title === current.title);
+    $t("twt-favs").replaceChildren(
+      ...list.map((x) => {
+        const b = el("button", { type: "button", className: "chip-btn", textContent: x.game ? `${x.title} · ${x.game}` : x.title });
+        b.addEventListener("click", async () => {
+          const out = await run(b, "set_info", { title: x.title, ...(x.game_id ? { game_id: x.game_id } : {}) }, t("twitch.saved_info"));
+          if (out) $t("twt-title").value = out.title ?? x.title;
+        });
+        Commun.longPress(b, (at) => Commun.openMenu(at, [{ label: t("texts.remove"), icon: "archive", danger: true, run: () => (localStorage.setItem(FAVS, JSON.stringify(favs().filter((y) => y.title !== x.title))), paintFavs()) }], x.title));
+        return b;
+      }),
+    );
+  }
+  $t("twt-keep").addEventListener("click", () => {
+    localStorage.setItem(FAVS, JSON.stringify([...favs(), { title: current.title, game: current.game, game_id: current.game_id }]));
+    paintFavs();
+  });
+  paintFavs();
+  $t("twt-save").addEventListener("click", async () => {
+    current = await run($t("twt-save"), "set_info", { title: $t("twt-title").value }, t("twitch.saved_info"));
+    paintFavs();
+  });
 
   const loop = async () => {
     await refresh();

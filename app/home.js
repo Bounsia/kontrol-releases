@@ -9,7 +9,16 @@
 // l'accueil, restent. Le choix est gardé sur ce téléphone seulement.
 
 (() => {
-  const STORE = "kontrol.home";
+  const STORE = "kontrol.shortcuts";
+  // Avant le 24/12/2026, sous « kontrol.home », le même nom que la liaison à la
+  // maison (maison.js) : l'un effaçait l'autre. Une liste s'y trouve : c'est la nôtre.
+  try {
+    const old = localStorage.getItem("kontrol.home");
+    if (old?.startsWith("[")) {
+      if (localStorage.getItem(STORE) === null) localStorage.setItem(STORE, old);
+      localStorage.removeItem("kontrol.home");
+    }
+  } catch {}
   const MAX = 12;
   const DEFAULT = ["lock", "shutdown", "volume", "play", "games", "panic"];
 
@@ -33,6 +42,8 @@
     screen: { icon: "i-screen", open: "#screen" },
     files: { icon: "i-folder", open: "#files" },
     live: { icon: "i-live", open: "#x-stream" },
+    // La réponse s'affiche en grand, sur l'accueil comme sur le tableau.
+    lag: { icon: "i-search", press: "#lag-ask", act: (from) => press(from, () => window.kontrolLagBig()) },
   };
 
   // Un bouton du PC, une macro ou un jeu précis : « launcher:3 », « steam:730 ».
@@ -41,7 +52,7 @@
   const KINDS = {
     launcher: { icon: "i-launch", run: (id) => callModule("launcher", "run", { id }), done: "launcher.done" },
     macros: { icon: "i-play", run: (id) => callModule("macros", "run", { id }), done: "macros.started" },
-    steam: { icon: "i-game", run: (id) => callModule("steam", "launch", { appid: Number(id) }), done: "steam.launched" },
+    steam: { icon: "i-game", run: (id) => callModule("steam", "launch", /^\d+$/.test(id) ? { appid: Number(id) } : { key: id }), done: "steam.launched" },
   };
   let names = {};
   try {
@@ -63,10 +74,27 @@
   const addList = $("home-add-list");
   const editBtn = $("home-edit");
   const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+  // Mode « tout petit » : l'accueil seul, six gros boutons au plus.
+  const TINY_KEY = "kontrol.tiny";
+  const tiny = () => document.body.classList.contains("tiny");
+  function setTiny(on) {
+    document.body.classList.toggle("tiny", on);
+    $("tiny-mode").checked = on;
+    if (on) {
+      localStorage.setItem(TINY_KEY, "1");
+      editing = false;
+      window.kontrolTabsGo?.("home");
+    } else localStorage.removeItem(TINY_KEY);
+    render();
+  }
   const simple = () => document.body.classList.contains("simple");
 
   let editing = false;
   let dragging = null;
+  document.body.classList.toggle("tiny", localStorage.getItem(TINY_KEY) === "1");
+  $("tiny-mode").checked = tiny();
+  $("tiny-mode").addEventListener("change", (e) => setTiny(e.target.checked));
+  $("tiny-exit").addEventListener("click", () => setTiny(false));
 
   // ---------- barre de favoris ----------
   // Jusqu'à 4 raccourcis toujours visibles en bas, sur tous les onglets.
@@ -173,11 +201,13 @@
     if (c.item) {
       const [kind, key] = c.item;
       return press(from, async () => {
-        await KINDS[kind].run(key);
-        toast(t(KINDS[kind].done, { label: label(id), name: label(id) }));
+        const r = await KINDS[kind].run(key);
+        // Battle.net ouvre seulement la page du jeu.
+        toast(t(r?.store === "battlenet" ? "steam.opened" : KINDS[kind].done, { label: label(id), name: label(id) }));
       });
     }
     if (c.pair) return document.querySelector(c.pair[half])?.click();
+    if (c.act) return c.act(from);
     if (c.press) return document.querySelector(c.press)?.click();
     const card = document.querySelector(c.open);
     if (!card) return;
@@ -188,7 +218,8 @@
     card.classList.add("flash");
   }
 
-  function tile(id) {
+  /** `after` : appelé quand la tuile ouvre une carte (le tableau se ferme). */
+  function tile(id, after) {
     const c = cat(id);
     const name = label(id);
     let node;
@@ -224,7 +255,11 @@
         // Même règle que le vrai bouton : il faut maintenir.
         holdButton(node, () => document.querySelector(c.press)?.holdRun?.(), window.kontrolWantsHold);
       } else {
-        node.addEventListener("click", () => !editing && run(id, undefined, node));
+        node.addEventListener("click", () => {
+          if (editing) return;
+          if (c.open) after?.();
+          run(id, undefined, node);
+        });
       }
     }
     node.dataset.id = id;
@@ -275,13 +310,15 @@
     editBtn.textContent = t(editing ? "hometiles.done" : "hometiles.edit");
     editBtn.setAttribute("aria-pressed", String(editing));
 
-    const list = chosen().filter(available);
+    let list = chosen().filter(available);
+    if (tiny()) list = list.slice(0, 6);
     // Le mode panique à part, sous les autres : pas d'appui par erreur.
     const apart = !editing && list.includes("panic");
-    grid.replaceChildren(...list.filter((id) => !apart || id !== "panic").map(tile));
+    grid.replaceChildren(...list.filter((id) => !apart || id !== "panic").map((id) => tile(id)));
     $("home-panic").replaceChildren(...(apart ? [tile("panic")] : []));
     setHidden($("home-panic"), !apart);
     renderNow();
+    window.kontrolLastGames?.();
     setHidden($("home-empty"), list.length > 0 || editing);
     setHidden($("home-add"), !editing);
     setHidden($("home-hint"), !editing || list.length < 2);
@@ -349,6 +386,13 @@
     render();
   }
 
+  window.kontrolTiles = {
+    tile,
+    label,
+    available: (id) => known(id) && available(id),
+    all: () => [...Object.keys(CATALOG), ...Object.entries(live).flatMap(([kind, list]) => (modules.has(kind) ? list.slice(0, 12).map((x) => `${kind}:${x.id}`) : []))],
+  };
+  window.kontrolNameOf = (id) => names[id]?.label;
   /** Le PC vient de donner ses boutons, macros ou jeux. */
   window.kontrolPinnable = (kind, list) => {
     const before = JSON.stringify(live[kind]);
@@ -360,6 +404,7 @@
     const mine = Object.fromEntries(Object.entries(names).filter(([id]) => kept.includes(id)));
     localStorage.setItem(PIN_STORE, JSON.stringify(mine));
     render();
+    window.kontrolToday?.();
   };
   window.kontrolHomePin = (id) => {
     if (chosen().includes(id)) return toast(t("hometiles.already"));
@@ -377,39 +422,8 @@
     section.scrollIntoView({ block: "start" });
   };
 
-  // ---------- en cours : ce qui se passe maintenant, en premier ----------
-  // Lu sur les cartes elles-mêmes : rien de plus n'est demandé au PC.
-  const NOW = [
-    ["x-stream", () => $("stream-card")?.classList.contains("on-air") && $("stream-state").textContent],
-    ["league", () => !$("league-actions")?.hidden && $("league-state").textContent],
-    ["x-timer", () => !$("timer-running")?.hidden && $("timer-list").firstElementChild && `${$("timer-list").querySelector(".timer-name").textContent} · ${$("timer-list").querySelector(".timer-time").textContent}`],
-    ["x-macros", () => !$("macros-run")?.hidden && $("macros-progress").textContent],
-    ["files", () => $("files-progress")?.querySelector("li:not(.sent):not(.failed)") && t("home.now_sending")],
-    ["x-keep-awake", () => !$("awake-stop")?.hidden && $("awake-state").textContent],
-  ];
-  function renderNow() {
-    const box = $("home-now");
-    const list = editing || simple() ? [] : NOW.filter(([id]) => $(id) && !$(id).hidden).map(([id, read]) => [id, read()]).filter(([, text]) => text);
-    const key = JSON.stringify(list);
-    if (box.dataset.key !== key) {
-      box.dataset.key = key;
-      box.replaceChildren(
-        ...list.map(([id, text]) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "now-row";
-          b.textContent = text;
-          b.addEventListener("click", () => {
-            window.kontrolTabsGo?.($(id).dataset.tab);
-            $(id).classList.remove("folded");
-            setTimeout(() => $(id).scrollIntoView({ block: "center" }), 50);
-          });
-          return b;
-        }),
-      );
-    }
-    setHidden(box, !list.length);
-  }
+  // Ce qui est en cours, en premier (encours.js).
+  const renderNow = () => window.kontrolNow?.(editing || simple());
   setInterval(() => document.visibilityState === "visible" && !dragging && !section.hidden && renderNow(), 1000);
 
   // La barre de favoris se replie en la glissant vers le bas.

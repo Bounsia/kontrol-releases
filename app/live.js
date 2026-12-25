@@ -100,6 +100,12 @@ const Live = (() => {
   // Une préparation avance encore : ni prête, ni arrêtée faute de logiciel.
   const prepRunning = (p) => !!p?.run && !p.run.ready && !p.run.steps?.some((x) => x.id === "wait_software" && x.state === "failed");
 
+  /** La couleur du bouton du live : gris hors ligne, rouge en direct, orange si la connexion faiblit. */
+  function airTone(s) {
+    if (s?.ready === false || !ON_AIR.includes(s?.live)) return "off";
+    return s.live === "reconnecting" || ["warn", "bad"].includes(s.health?.level) ? "weak" : "live";
+  }
+
   /** 5025 → « 1:23:45 », 2465 → « 0:41:05 » : toujours h:mm:ss. */
   function hms(secs) {
     const n = Math.max(0, Math.floor(Number(secs) || 0));
@@ -239,6 +245,8 @@ const Live = (() => {
     const { alarm, alarmText } = alarmBox(true);
     const h = heroParts();
     const hero = el("div", { className: "lv-hero" }, h.air, h.clock, h.health, h.note);
+    const hide = el("div", { className: "stream-hide", hidden: true });
+    const drops = el("div", { className: "lv-drops", hidden: true });
     const prep = prepButton("pill wide lv-prep");
     const prepSteps = el("div", { className: "lv-prep-steps", hidden: true });
 
@@ -247,7 +255,7 @@ const Live = (() => {
     const soundTitle = el("h3", { className: "section-title", textContent: t("live.sound_screen") });
     const sounds = group("lv-toggles", "live.sounds");
     const items = group("lv-toggles", "live.items");
-    const body = el("div", { className: "lv-body" }, alarm, hero, prep, prepSteps, scenesTitle, scenes, soundTitle, sounds, items);
+    const body = el("div", { className: "lv-body" }, alarm, hero, hide, drops, prep, prepSteps, scenesTitle, scenes, soundTitle, sounds, items);
 
     const clip = clipButton("lv-side lv-clip");
     const moment = momentButton("lv-shutter");
@@ -259,7 +267,7 @@ const Live = (() => {
 
     return {
       node: el("div", { className: "lv lv-phone" }, bar, body, dock),
-      parts: { toggle, alarm, alarmText, hero, ...h, prep, prepSteps, scenes, sounds, items, soundTitle, dock, clip, moment, rec, recLabel, scenesWrap: [scenesTitle, scenes], soundsWrap: [sounds], itemsWrap: [items] },
+      parts: { toggle, alarm, alarmText, hero, ...h, hide, drops, prep, prepSteps, scenes, sounds, items, soundTitle, dock, clip, moment, rec, recLabel, scenesWrap: [scenesTitle, scenes], soundsWrap: [sounds], itemsWrap: [items] },
     };
   }
 
@@ -284,6 +292,8 @@ const Live = (() => {
     const recTime = stat("live.page.recording");
     const toggle = toggleButton("btn lv-toggle");
     const rec = Object.assign(button("btn ghost lv-rec", toggleRec), { hidden: true });
+    const hide = el("div", { className: "stream-hide", hidden: true });
+    const drops = el("div", { className: "lv-drops", hidden: true });
     const prep = prepButton("btn lv-prep");
     const prepSteps = el("div", { className: "lv-prep-steps", hidden: true });
     const hero = el(
@@ -293,6 +303,8 @@ const Live = (() => {
       el("div", { className: "lv-state" }, h.health, stats),
       el("div", { className: "lv-actions" }, toggle, rec),
       h.note,
+      hide,
+      drops,
       prep,
       prepSteps,
     );
@@ -323,7 +335,7 @@ const Live = (() => {
     return {
       node: el("div", { className: "lv lv-page" }, alarm, el("div", { className: "lv-grid" }, hero, scenesCard, soundCard, itemsCard, momentsCard)),
       parts: {
-        toggle, alarm, alarmText, hero, ...h, prep, prepSteps, scenes, sounds, items, clip, moment, rec, recTime,
+        toggle, alarm, alarmText, hero, ...h, hide, drops, prep, prepSteps, scenes, sounds, items, clip, moment, rec, recTime,
         stats, kbps, dropped, cpu, list, empty, copy, clear,
         scenesWrap: [scenesCard], soundsWrap: [soundCard], itemsWrap: [itemsCard],
       },
@@ -351,9 +363,31 @@ const Live = (() => {
   }
 
   // ---------- les listes ----------
+  // ---------- les scènes en petites images ----------
+  let shots = {};
+  let shotStamp = 0;
+  let shotShown = 0; // changé une fois les images arrivées
+  /** Relit les images seulement quand le PC en a de nouvelles. */
+  async function readShots(stamp = 0) {
+    if (stamp === shotStamp) return false;
+    shotStamp = stamp;
+    shots = stamp ? ((await callModule("stream", "scene_shots").catch(() => ((shotStamp = 0), {}))).shots ?? {}) : {};
+    shotShown++;
+    return true;
+  }
+  /** Le nom, et l'image de la scène si on en a une. Le nom vient du logiciel : posé en texte. */
+  function paintScene(b, x) {
+    const src = layout === "mini" && ui ? "" : (shots[x.id] ?? "");
+    if (b.dataset.shot === String(shotShown) && b.dataset.name === x.name) return;
+    b.dataset.shot = String(shotShown);
+    b.dataset.name = x.name;
+    b.classList.toggle("has-shot", Boolean(src));
+    b.replaceChildren(...(src ? [el("img", { src, alt: "" })] : []), el("span", { textContent: x.name }));
+  }
+
   function sceneTile(x) {
     const b = button("lv-scene", pickScene);
-    b.textContent = x.name;
+    paintScene(b, x);
     b.dataset.id = x.id;
     // La mini-fenêtre coupe les noms longs : le nom entier au survol.
     if (layout === "mini") b.title = x.name;
@@ -426,6 +460,7 @@ const Live = (() => {
       ui.toggle.hidden = !ready;
       setText(ui.toggle, t(onAir ? "stream.stop" : "stream.start"));
       ui.toggle.classList.toggle("is-stop", onAir);
+      ui.toggle.dataset.air = airTone(s);
     }
 
     const bad = s.health?.level === "bad";
@@ -433,6 +468,9 @@ const Live = (() => {
     if (bad && ui.alarmText) setText(ui.alarmText, t(BAD_DETAIL[s.health.reason_key] ?? "health.lost"));
 
     renderHero(s, ready, onAir);
+    // Pas dans la mini-fenêtre : ces deux morceaux n'y sont pas.
+    if (ui.hide) KontrolCacher.paint(ui.hide, s, act);
+    if (ui.drops) KontrolPertes.paint(ui.drops, s);
     const prep = wantsPrep(s) ? prepState : null;
     if (ui.prep) {
       // Pas prêt : « Préparer mon live » en grand ; prêt mais hors ligne : plus
@@ -505,7 +543,8 @@ const Live = (() => {
     for (const node of ui.itemsWrap) node.hidden = !items.length;
     if (ui.soundTitle) ui.soundTitle.hidden = !sounds.length && !items.length;
     if (!ready) return;
-    syncList(ui.scenes, scenes, (x) => [x.id, x.name], sceneTile, (b, x) => b.setAttribute("aria-pressed", String(x.id === s.scene)));
+    syncList(ui.scenes, scenes, (x) => [x.id, x.name], sceneTile, (b, x) => (paintScene(b, x), b.setAttribute("aria-pressed", String(x.id === s.scene))));
+    if (layout !== "mini") readShots(s.shots).then((fresh) => fresh && ui && renderLists(s, ready));
     if (layout === "page") syncList(ui.sounds, sounds, (x) => [x.id, x.name, !!x.mic], mixerRow, updateMixerRow);
     else syncList(ui.sounds, sounds, (x) => [x.id, x.name, !!x.mic], soundSwitch, (b, x) => b.setAttribute("aria-checked", String(!x.muted)));
     if (ui.items) syncList(ui.items, items, (x) => [x.id, x.name, !!x.vertical], itemSwitch, (b, x) => b.setAttribute("aria-checked", String(!!x.visible)));
@@ -868,5 +907,5 @@ const Live = (() => {
     return Boolean(root) && state?.ready === true && (ON_AIR.includes(state.live) || state.recording === true);
   }
 
-  return { mount, unmount, refresh, renderPrep, hms, momentsText, onAir };
+  return { mount, unmount, refresh, renderPrep, hms, momentsText, onAir, airTone, paintScene, readShots };
 })();

@@ -114,7 +114,8 @@ async function pageOf(request) {
 self.addEventListener("fetch", (event) => {
   if (AT_HOME) {
     // Seulement la page elle-même : les demandes au PC n'existent pas ici.
-    if (event.request.method === "GET" && new URL(event.request.url).origin === self.location.origin) event.respondWith(pageOf(event.request));
+    const url = new URL(event.request.url);
+    if (event.request.method === "GET" && url.origin === self.location.origin && !url.pathname.includes("/api/")) event.respondWith(pageOf(event.request));
     return;
   }
   if (event.request.mode !== "navigate") return;
@@ -141,16 +142,25 @@ function readPayload(event) {
 
 // Deux alertes du même type ne s'écrasent pas : l'heure les distingue.
 function tagOf(n) {
-  return n.at ? n.kind + "-" + n.at : n.kind;
+  // Un accès suspect compte à chaque fois ; les autres se regroupent par type.
+  return n.kind === "suspect" && n.at ? n.kind + "-" + n.at : n.kind;
 }
 
 self.addEventListener("push", (event) => {
   const n = readPayload(event);
+  const tag = tagOf(n);
+  // Celle du même type encore à l'écran : on la remplace et on compte.
+  const before = self.registration.getNotifications ? self.registration.getNotifications({ tag }).catch(() => []) : Promise.resolve([]);
   event.waitUntil(
-    self.registration.showNotification(n.title, {
-      body: n.body,
-      tag: tagOf(n),
-      icon: "icons/icon-192.png",
+    before.then((list) => {
+      const times = ((list[0] && list[0].data && list[0].data.times) || (list.length ? 1 : 0)) + 1;
+      return self.registration.showNotification(times > 1 ? n.title + " (×" + times + ")" : n.title, {
+        body: n.body,
+        tag,
+        renotify: true,
+        data: { times },
+        icon: "icons/icon-192.png",
+      });
     })
   );
 });

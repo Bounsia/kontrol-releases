@@ -38,16 +38,21 @@ async function refreshSystem() {
 
 async function refreshCountdown() {
   const a = await callModule("autoshutdown", "status");
+  showWhenDone(a.when_done);
   const counting = a.state === "countdown";
   $("autoshutdown-banner").hidden = !counting;
   if (counting) {
-    $("autoshutdown-text").textContent = t(a.dry_run ? "autoshutdown.phone_try" : "autoshutdown.phone_countdown", { s: a.seconds_left });
+    $("autoshutdown-text").textContent = t(a.dry_run ? "autoshutdown.phone_try" : a.asked ? "autoshutdown.phone_asked" : "autoshutdown.phone_countdown", { s: a.seconds_left });
   }
+  window.kontrolLater?.(a);
 }
 
 /** Ce que lit chaque tour, carte par carte : l'une en panne n'arrête pas les autres. */
 const STATUS_PARTS = {
-  "system-status": refreshSystem,
+  "system-status": async () => {
+    await refreshSystem();
+    await window.kontrolGears?.look();
+  },
   panic: async () => ($("panic-banner").hidden = !(await callModule("panic", "status")).active),
   files: async () => {
     await refreshOffer();
@@ -77,7 +82,8 @@ async function statusOnce() {
   // Le compte à rebours d'extinction passe en premier, même sur l'écran Live :
   // il ne laisse que quelques secondes.
   if (modules.has("autoshutdown")) await refreshCountdown().catch(quietly);
-  else $("autoshutdown-banner").hidden = true;
+  else $("autoshutdown-banner").hidden = $("later-banner").hidden = true;
+  if (live && session && !netDown) window.kontrolAsk?.look().catch(() => {});
   if (live || !session) return;
   if (!netDown) {
     openBatch();
@@ -166,10 +172,13 @@ async function power(action, button) {
 // Le PC s'éteint : le compte à rebours et « Annuler » prennent tout l'écran,
 // aucun autre message ne peut les remplacer.
 let powerTimer = null;
+let powerWatch = 0;
+let powerWatching = false;
 
 function hidePowerCountdown() {
   clearInterval(powerTimer);
   powerTimer = null;
+  powerWatch++;
   $("power-banner").hidden = true;
 }
 
@@ -178,15 +187,50 @@ function powerCountdown(action, seconds) {
   const paint = () => {
     const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
     $("power-text").textContent = t(`action.${action}.pending`, { s: left });
-    if (end + 5000 < Date.now()) hidePowerCountdown();
+    if (left === 0 && !powerWatching) watchPower(action).catch(() => {});
   };
   clearInterval(powerTimer);
+  powerWatching = false;
+  $("power-cancel").textContent = t("action.cancel");
   paint();
   $("power-banner").hidden = false;
   powerTimer = setInterval(paint, 500);
 }
 
+/** Après le compte à rebours : le PC s'éteint-il vraiment ? Tant qu'il répond,
+ *  on dit ce qui le retient ; quand il se tait, on ne jure pas qu'il est éteint. */
+async function watchPower(action) {
+  clearInterval(powerTimer);
+  powerWatching = true;
+  const mine = ++powerWatch;
+  const step = window.kontrolPowerWait ?? 3000;
+  const tell = (text) => ($("power-text").textContent = text);
+  tell(t("closing.wait"));
+  $("power-cancel").textContent = t("livend.close");
+  for (let i = 0; i < 60; i++) {
+    await new Promise((r) => setTimeout(r, step));
+    if (mine !== powerWatch) return;
+    let s;
+    try {
+      s = await callModule("power", "closing");
+    } catch {
+      if (mine === powerWatch) tell(t(action === "restart" ? "closing.restarting" : "closing.silent"));
+      return;
+    }
+    if (mine !== powerWatch) return;
+    // Windows prend toujours quelques secondes : rien d'inquiétant avant 12.
+    if (i < 3) continue;
+    const b = s.blockers?.[0];
+    const names = (s.blockers ?? []).map((x) => x.name).join(", ");
+    tell(b ? t(`closing.${b.why}`, { name: b.why === "open" ? names : b.name }) : t("closing.still"));
+  }
+}
+
 async function cancelPower() {
+  if (powerWatching) {
+    powerWatching = false;
+    return hidePowerCountdown();
+  }
   await press($("power-cancel"), async () => {
     await callModule("power", "cancel");
     hidePowerCountdown();
@@ -215,6 +259,22 @@ async function panicOff(button) {
     toast(t("panic.off.done"));
   });
 }
+
+// ---------- « Éteins quand c'est fini » ----------
+function showWhenDone(armed) {
+  const b = $("when-done");
+  b.hidden = armed === undefined; // PC plus ancien
+  b.setAttribute("aria-pressed", String(armed === true));
+  b.querySelector("span").textContent = t(armed ? "when_done.stop" : "when_done.button");
+}
+$("when-done").addEventListener("click", () =>
+  press($("when-done"), async () => {
+    const on = $("when-done").getAttribute("aria-pressed") !== "true";
+    const { armed } = await callModule("autoshutdown", on ? "when_done" : "when_done_stop");
+    showWhenDone(armed);
+    toast(t(armed ? "when_done.armed" : "when_done.stopped"), armed ? { duration: 9000 } : {});
+  }),
+);
 
 // ---------- lanceurs ----------
 const FIRST_KEY = "kontrol.launch.first";
@@ -444,10 +504,87 @@ function mixerRow(ch) {
   return row;
 }
 
+// ---------- mode vocal, casque / enceintes, limite du soir ----------
+let mixLimit = null;
+const toTime = (n) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+function renderMixExtras(all) {
+  const { voice, pair, limit, limited, headphones, outputs = [] } = all;
+  // PC plus ancien : ces boutons n'existent pas là-bas.
+  $("mix-voice").hidden = voice === undefined;
+  $("mix-more").hidden = !limit;
+  if (!limit) return;
+  mixLimit = limit;
+  $("mix-voice").setAttribute("aria-pressed", String(voice));
+  $("mix-voice").textContent = t(voice ? "mixer.voice_off" : "mixer.voice");
+  $("mix-swap").hidden = pair.length !== 2;
+  $("limit-now").hidden = !limited;
+  $("limit-text").textContent = t("mixer.limit_now", { max: limit.max });
+  // PC plus ancien : il ne connaît pas « Pas au casque ».
+  $("limit-ears-row").hidden = !limit.on || limit.skip_headphones === undefined;
+  $("limit-ears-now").hidden = !(limit.on && limit.skip_headphones);
+  $("limit-ears-now").textContent = t(headphones === true ? "mixer.ears_yes" : headphones === false ? "mixer.ears_no" : "mixer.ears_unknown");
+  window.kontrolQuotidien?.volumes("mixer", $("mixer-list"), Boolean(all.can_restore), renderMixer);
+  window.kontrolOutputName?.(outputs);
+  // Un réglage en cours de choix n'est pas écrasé.
+  if (document.activeElement?.closest("#mix-more")) return;
+  for (const [i, id] of ["pair-a", "pair-b"].entries()) $(id).replaceChildren(new Option(t("mixer.pair_none"), ""), ...outputs.map((o) => new Option(o.name, o.id, false, o.id === pair[i])));
+  $("limit-on").checked = limit.on;
+  $("limit-form").hidden = !limit.on;
+  $("limit-from").value = toTime(limit.from);
+  $("limit-to").value = toTime(limit.to);
+  $("limit-max").value = limit.max;
+  $("limit-ears").checked = limit.skip_headphones === true;
+}
+function wireMixExtras() {
+  $("mix-voice").addEventListener("click", () => press($("mix-voice"), async () => {
+    const r = await callModule("mixer", "voice_mode");
+    renderMixExtras(r);
+    toast(t(r.voice ? "mixer.voice_done" : "mixer.voice_back"));
+    await renderMixer();
+  }));
+  $("mix-swap").addEventListener("click", () => press($("mix-swap"), async () => {
+    const { name } = await callModule("mixer", "swap_output");
+    toast(t("mixer.output_done", { name }));
+    await renderMixer();
+  }));
+  $("limit-lift").addEventListener("click", () => press($("limit-lift"), async () => {
+    await callModule("mixer", "limit_lift");
+    $("limit-now").hidden = true;
+    toast(t("mixer.limit_lifted"));
+  }));
+  for (const id of ["pair-a", "pair-b"]) $(id).addEventListener("change", () => {
+    const pair = [$("pair-a").value, $("pair-b").value];
+    // Il en faut deux, différentes ; sinon le bouton disparaît.
+    const ok = pair[0] && pair[1] && pair[0] !== pair[1];
+    if (!ok && pair.some(Boolean)) return;
+    callModule("mixer", "set_pair", { pair: ok ? pair : [] }).then(() => ($("mix-swap").hidden = !ok), handleError);
+  });
+  const minutes = (id, old) => {
+    const [h, m] = $(id).value.split(":").map(Number);
+    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : old;
+  };
+  for (const id of ["limit-on", "limit-from", "limit-to", "limit-max", "limit-ears"]) $(id).addEventListener("change", async () => {
+    if (!mixLimit) return;
+    const next = { on: $("limit-on").checked, from: minutes("limit-from", mixLimit.from), to: minutes("limit-to", mixLimit.to), max: Math.min(100, Math.max(5, Math.round(Number($("limit-max").value) || mixLimit.max))), ...(mixLimit.skip_headphones === undefined ? {} : { skip_headphones: $("limit-ears").checked }) };
+    $("limit-form").hidden = !next.on;
+    try {
+      await callModule("mixer", "set_limit", next);
+      mixLimit = next;
+      // Ce que Windows dit de la sortie, relu avec le nouveau choix.
+      if (id === "limit-ears" || id === "limit-on") renderMixExtras(await callModule("mixer", "list"));
+    } catch (e) {
+      handleError(e);
+    }
+  });
+}
+wireMixExtras();
+
 async function renderMixer(soft = false) {
   if (!modules.has("mixer")) return;
   try {
-    const { master, apps, outputs } = await callModule("mixer", "list");
+    const all = await callModule("mixer", "list");
+    const { master, apps, outputs } = all;
+    renderMixExtras(all);
     // Même liste, mêmes niveaux : on ne touche à rien (un appui en cours reste).
     const now = JSON.stringify([master, apps, outputs]);
     if (Date.now() - mixerHeld < 3000 && soft) return;

@@ -15,7 +15,7 @@ const isEco = () => {
 };
 document.documentElement.classList.toggle("eco", isEco());
 // Version de cette page : doit être celle de l'appli du PC (un test le vérifie).
-const PAGE_VERSION = "1.0.2";
+const PAGE_VERSION = "1.1.0";
 // Une seule recharge par version annoncée, jamais de boucle.
 const RELOADED_FOR_KEY = "kontrol.reloaded_for";
 
@@ -220,9 +220,15 @@ async function prepare() {
     }
     preparedAt = Date.now();
     $("lock-pc").textContent = t("lock.pc_ok");
+    $("lock-help").hidden = true;
+    offerQuickNote(false);
   } catch (e) {
     prepared = null;
-    if (e.code === "net.unreachable") $("lock-pc").textContent = t(downWhy ? `link.down_${downWhy}` : "lock.pc_off");
+    if (e.code === "net.unreachable") {
+      $("lock-pc").textContent = t(downWhy ? `link.down_${downWhy}` : "lock.pc_off");
+      $("lock-help").hidden = false;
+      offerQuickNote(true);
+    }
     handleError(e);
   } finally {
     // Raté : le bouton reste utilisable, l'appui redemande une vérification.
@@ -234,6 +240,8 @@ function hideApp() {
   document.body.classList.remove("chat-full");
   window.closeLive();
   window.kontrolNotesLock?.();
+  closePending();
+  showPending();
   stopStatusLoop();
   for (const id of ["status", "control", "launchers", "shortcuts", "mixer", "screen", "files", "media", "clipboard", "settings-copy", "league", "alerts", "panic-banner", "autoshutdown-banner"]) $(id).hidden = true;
   hidePowerCountdown();
@@ -245,9 +253,12 @@ function hideApp() {
   clearScreen();
   $("files-progress").replaceChildren();
   stopScanner();
+  window.kontrolScanForget?.();
+  window.kontrolAsk?.close();
   clearExtras();
   // Un fichier reçu et pas encore enregistré est oublié ici, mais le PC le
   // propose encore : on peut le redemander après Face ID.
+  window.kontrolAll?.forget();
   clearOffer();
   refreshClipOpen();
 }
@@ -258,9 +269,10 @@ function showLock(messageKey) {
   $("pair-needed").hidden = true;
   $("locked").hidden = false;
   const setup = !me.credentialId;
-  $("lock-title").textContent = t(setup ? "lock.setup.title" : "lock.title");
+  $("lock-title").textContent = t(setup ? "lock.setup.title" : "lock.phone_locked");
   $("lock-text").textContent = t(messageKey ?? (setup ? "lock.setup.body" : "lock.body"), { n: Math.round(AUTO_LOCK_MS / 60_000) });
   $("unlock").textContent = t(setup ? "lock.setup.button" : "lock.button");
+  $("guide-lock").hidden = !setup;
   if (!window.PublicKeyCredential) {
     $("lock-text").textContent = t("error.faceid.unsupported");
     $("unlock").disabled = true;
@@ -302,7 +314,7 @@ function saveQuickNotes(list) {
 function showQuickNoteForm() {
   const form = $("qn-form");
   if (!form) return;
-  form.hidden = !(localStorage.getItem(QN_ON_KEY) === "1" && me?.credentialId);
+  form.hidden = !((localStorage.getItem(QN_ON_KEY) === "1" || quickNoteOnce) && me?.credentialId);
   $("qn-text").value = "";
   const n = quickNotes().length;
   $("qn-count").hidden = n === 0;
@@ -327,6 +339,15 @@ async function flushQuickNotes() {
   let sent = 0;
   while (list.length) {
     try {
+      // La réponse s'était perdue : déjà dans le carnet, elle ne part pas deux fois.
+      if (list[0].sent && (await noteArrived(list[0].text))) {
+        list = list.slice(1);
+        saveQuickNotes(list);
+        sent += 1;
+        continue;
+      }
+      list[0].sent = true;
+      saveQuickNotes(list);
       await api("POST", "/api/call/notes/add", { text: list[0].text });
       sent += 1;
     } catch (e) {
@@ -340,6 +361,7 @@ async function flushQuickNotes() {
   if (sent) {
     toast(t(sent === 1 ? "quicknote.sent_one" : "quicknote.sent_many", { n: sent }));
   }
+  showPending();
   if (list.length) toast(t("quicknote.left", { n: list.length }), { error: true });
 }
 
@@ -396,6 +418,8 @@ function lockNow(messageKey) {
   if (!session && !$("locked").hidden) return; // déjà verrouillé (plusieurs cartes refusées d'un coup)
   const old = session;
   session = null;
+  window.kontrolBoardClose?.();
+  $("away").hidden = true;
   if (old) pcFetch("/api/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${old}` } }).catch(() => {});
   showLock(messageKey);
 }
@@ -511,6 +535,7 @@ async function loadStrings() {
   // Un texte absent de la langue choisie s'affiche en anglais.
   const base = lang === "en" ? {} : await (await fetch("locales/en.json")).json();
   strings = { ...base, ...(await (await fetch(`locales/${lang}.json`)).json()) };
+  kindTexts(); // iPhone ou Android : « Face ID » ou l'empreinte
   for (const k in strings) strings[k] = keepTogether(strings[k]);
   document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
   document.querySelectorAll("[data-i18n-label]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nLabel)));
@@ -541,7 +566,7 @@ function humanError(e) {
 // lecture est courte ; une action a plus de temps (l'arrêter trop tôt ferait
 // croire qu'elle a raté) ; un fichier, une capture ou Face ID, encore plus.
 let API_TIMEOUT_MS = 8000;
-const LONG_CALL = /^\/api\/(auth|pair)\/|^\/api\/call\/(files|screen|settings-copy)\/(?!status|outbox$|search_status)/;
+const LONG_CALL = /^\/api\/(auth|pair)\/|^\/api\/call\/(files|screen|settings-copy)\/(?!status|outbox$|search_status)|^\/api\/call\/stream\/clip_/;
 const READ_CALL = /\/(status|snapshot|list|get|now|outbox|search_status|challenge)$/;
 const timeoutFor = (method, path) => {
   if (method === "GET" || READ_CALL.test(path)) return API_TIMEOUT_MS;
@@ -595,67 +620,6 @@ async function api(method, path, body, { anonymous = false } = {}) {
   return data.ok ?? data;
 }
 
-// ---------- actions en attente ----------
-// Si le PC ne répond pas, quelques actions sans risque sont gardées sur ce
-// téléphone (10 au plus, 10 minutes au plus) et envoyées dès qu'il revient.
-// Jamais une action qui éteint, ferme, efface ou demande Face ID. Éteint par
-// défaut : Réglages du téléphone.
-const PENDING_KEY = "kontrol.pending";
-const PENDING_ON_KEY = "kontrol.pending.on";
-const PENDING_OK = new Set(["power.lock", "notes.add", "notes.toggle", "clipboard.send_text", "message.show"]);
-const PENDING_MAX = 10;
-const PENDING_MS = 10 * 60 * 1000;
-let flushing = false;
-
-function pendingList() {
-  try {
-    const list = JSON.parse(localStorage.getItem(PENDING_KEY) || "[]");
-    return Array.isArray(list) ? list.filter((p) => Date.now() - p.at < PENDING_MS && PENDING_OK.has(`${p.module}.${p.action}`)) : [];
-  } catch {
-    return [];
-  }
-}
-function savePending(list) {
-  if (list.length) localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-PENDING_MAX)));
-  else localStorage.removeItem(PENDING_KEY);
-  showPending();
-}
-function showPending() {
-  const bar = $("pending-bar");
-  if (!bar) return;
-  const n = pendingList().length;
-  bar.hidden = n === 0;
-  if (n) $("pending-text").textContent = t(n === 1 ? "pending.one" : "pending.many", { n });
-}
-async function flushPending() {
-  // Avant Face ID, le PC refuserait tout : on attend le déverrouillage.
-  if (flushing || !session) return;
-  flushing = true;
-  let sent = 0;
-  const refused = [];
-  try {
-    let list = pendingList();
-    while (list.length) {
-      const p = list[0];
-      try {
-        await api("POST", `/api/call/${p.module}/${p.action}`, p.args);
-        sent += 1;
-      } catch (e) {
-        // Le PC est reparti, ou la session s'est fermée : on garde le reste.
-        if (e.code === "net.unreachable" || e.code === "bridge.unauthorized") break;
-        // Refusée par le PC (mode simple, carnet plein…) : on le dit, sans la forcer.
-        refused.push(t(`module.${p.module}.name`));
-      }
-      list = pendingList().slice(1);
-      savePending(list);
-    }
-    if (refused.length) toast(t("pending.refused", { n: sent, list: [...new Set(refused)].join(", ") }), { error: true });
-    else if (sent && !list.length) toast(t("pending.sent"));
-  } finally {
-    flushing = false;
-  }
-}
-
 // ---------- lecture groupée ----------
 // Un tour de lecture (toutes les 3 s) part en une seule demande au lieu
 // d'une par carte. Un PC qui ne la connaît pas : comme avant.
@@ -669,9 +633,9 @@ async function sendBatch() {
   batch = null;
   if (!calls?.length) return;
   const alone = (c) => api("POST", `/api/call/${c.module}/${c.action}`, c.args).then(c.ok, c.fail);
-  if (calls.length === 1) return alone(calls[0]);
   try {
-    const { results } = await api("POST", "/api/batch", { calls: calls.map(({ module, action, args }) => ({ module, action, args: args ?? null })) });
+    const { results, ask } = await api("POST", "/api/batch", { calls: calls.map(({ module, action, args }) => ({ module, action, args: args ?? null })) });
+    window.kontrolAsk?.see(ask);
     calls.forEach((c, i) => {
       const r = results?.[i] ?? {};
       if (r.error) c.fail(new KontrolError(r.error.code ?? "", r.error.message_key ?? "error.generic", r.error.detail ?? ""));
@@ -687,18 +651,19 @@ async function sendBatch() {
 async function callModule(module, action, args) {
   if (batch) return new Promise((ok, fail) => batch.push({ module, action, args, ok, fail }));
   try {
-    return await api("POST", `/api/call/${module}/${action}`, args);
+    const done = await api("POST", `/api/call/${module}/${action}`, args);
+    window.kontrolDid?.(module, action, args);
+    return done;
   } catch (e) {
-    if (e.code === "net.unreachable" && !e.timedOut && localStorage.getItem(PENDING_ON_KEY) === "1" && PENDING_OK.has(`${module}.${action}`)) {
-      savePending([...pendingList(), { module, action, args: args ?? {}, at: Date.now() }]);
-      throw new KontrolError("net.queued", "pending.kept");
-    }
+    if (e.code === "net.unreachable" && !e.timedOut) keepForLater(module, action, args);
     // Le PC exige Face ID pour cette action : on le demande puis on réessaie.
     // « Lancer le live » et « Couper le live » ont chacun leur question.
     if (e.code !== "auth.confirm_required") throw e;
     const who = args?.name ?? args?.app ?? args?.user ?? args?.login;
     if (!(await confirmFaceId(args?.want ? `${action}.${args.want}` : action, typeof who === "string" ? who : ""))) throw new KontrolError("faceid.cancelled", "faceid.cancelled");
-    return api("POST", `/api/call/${module}/${action}`, args);
+    const done = await api("POST", `/api/call/${module}/${action}`, args);
+    window.kontrolDid?.(module, action, args);
+    return done;
   }
 }
 
@@ -716,7 +681,7 @@ const QUIET_KEY = "kontrol.quiet";
  *  s'affiche tout de suite à l'ouverture, puis se met à jour avec le PC. */
 const LAST_KEY = "kontrol.last";
 
-function toast(message, { error = false, code = "", action = null, duration } = {}) {
+function toast(message, { error = false, code = "", action = null, duration, fix = "", report = null } = {}) {
   window.KontrolSounds?.play(error ? "error" : "ok");
   // Le message d'avant reste lisible au-dessus : deux au plus.
   const before = $("toast").hidden ? "" : $("toast-text").textContent;
@@ -744,13 +709,34 @@ function toast(message, { error = false, code = "", action = null, duration } = 
       action.run();
     };
   }
+  // Une erreur : la bonne fiche du Codex, et de quoi la signaler.
+  for (const [id, run] of [["toast-fix", fix && (() => openCodex(fix))], ["toast-report", report]]) {
+    $(id).hidden = !run;
+    $(id).onclick = run
+      ? () => {
+          $("toast").hidden = true;
+          run();
+        }
+      : null;
+  }
   $("toast").hidden = false;
   clearTimeout(toastTimer);
+  if (fix || report) duration ??= 12000; // le temps de choisir
   // Un texte long reste plus longtemps (environ 15 caractères par seconde).
   toastTimer = setTimeout(() => ($("toast").hidden = true), duration ?? Math.max(error ? 6000 : 3000, 1500 + String(message).length * 65));
 }
 
-function handleError(e, { quiet = false } = {}) {
+/** Un signalement prérempli s'ouvre sur GitHub : rien ne part tout seul, et le
+ *  détail (qui peut contenir un nom de fichier) n'y est pas. */
+function reportError(code, key) {
+  const phone = /Android/i.test(navigator.userAgent) ? "Android" : /iPhone|iPad/i.test(navigator.userAgent) ? "iPhone / iPad" : "autre";
+  const body = `### ${t("report.what")}\n\n\n### ${t("report.steps")}\n1. \n\n### ${t("report.tech")}\n\`\`\`\n${code}\n${key}\n${phone}\n\`\`\`\n`;
+  const query = new URLSearchParams({ labels: "bug", title: `${t("report.bug_title")}${code}`, body });
+  window.open(`https://github.com/Bounsia/kontrol-releases/issues/new?${query}`, "_blank", "noopener");
+}
+
+/** « Réessayer » : `again` refait la même chose, seulement si on appuie. */
+function handleError(e, { quiet = false, again = null } = {}) {
   const code = String(e?.code ?? "");
   if (code === "net.unreachable") return showOffline(true);
   if (e.code === "faceid.cancelled") return;
@@ -770,7 +756,18 @@ function handleError(e, { quiet = false } = {}) {
     return;
   }
   // Une erreur du navigateur n'a pas de code à nous (ou un numéro) : phrase générale.
-  if (!quiet) toast(humanError(e), { error: true, code: e?.messageKey ? code : "" });
+  if (quiet) return;
+  if (code === "net.queued") return toast(humanError(e));
+  // Deux coups : ça n'a pas marché (Android ; l'iPhone ne vibre pas depuis le web).
+  if (!isEco()) navigator.vibrate?.([60, 50, 60]);
+  const key = String(e?.messageKey ?? "");
+  toast(humanError(e), {
+    error: true,
+    code: key ? code : "",
+    action: again && { label: t("action.retry"), run: again },
+    fix: key && codexEntry(key) ? key : "",
+    report: key ? () => reportError(code, key) : null,
+  });
 }
 
 /** Appui sur un bouton : retour immédiat, appel, puis message. */
@@ -784,7 +781,7 @@ async function press(button, work) {
     await work();
   } catch (e) {
     ok = false;
-    handleError(e);
+    handleError(e, { again: () => press(button, work) });
   } finally {
     clearTimeout(slow);
     button.disabled = false;
@@ -797,10 +794,10 @@ async function press(button, work) {
   }
 }
 
-function confirmSheet(kind) {
-  $("confirm-title").textContent = t(`confirm.${kind}.title`);
-  $("confirm-body").textContent = t(`confirm.${kind}.body`);
-  $("confirm-yes").textContent = t(`confirm.${kind}.yes`);
+function confirmSheet(kind, vars = {}) {
+  $("confirm-title").textContent = t(`confirm.${kind}.title`, vars);
+  $("confirm-body").textContent = t(`confirm.${kind}.body`, vars);
+  $("confirm-yes").textContent = t(`confirm.${kind}.yes`, vars);
   const dialog = $("confirm");
   return new Promise((resolve) => {
     dialog.addEventListener("close", () => resolve(dialog.returnValue === "yes"), { once: true });

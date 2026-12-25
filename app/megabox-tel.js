@@ -28,6 +28,7 @@ document.addEventListener("DOMContentLoaded", () => {
     Commun.openMenu($("mbt-more"), [
       { label: t("megabox.size.bigger_label"), icon: "plus", run: () => view.zoom?.(1) },
       { label: t("megabox.size.smaller_label"), icon: "sound", run: () => view.zoom?.(-1) },
+      { label: t("megabox.big.label"), icon: "star", more: MegaBoxView.bigSetting.choices.map((n) => ({ label: `${n === MegaBoxView.bigSetting.get() ? "✓ " : ""}${MegaBoxView.bigSetting.label(n)}`, run: () => MegaBoxView.bigSetting.set(n) })) },
     ], t("megabox.size.label")),
   );
   $("mbt-repair").addEventListener("click", async () => {
@@ -45,7 +46,7 @@ document.addEventListener("DOMContentLoaded", () => {
   KontrolSounds.bind($("sounds-on"), $("sounds-listen"), $("sounds-pack"));
   KontrolSucces.start({ call: (action, args = {}) => callModule("succes", action, args), box: $("x-succes"), pc: false });
   KontrolSucces.hit("premier_contact");
-  KontrolTips.start({ card: $("x-tips"), text: $("tips-text"), more: $("tips-more"), next: $("tips-next"), toggle: $("tips-on") });
+  KontrolTips.start({ card: $("x-tips"), text: $("tips-text"), more: $("tips-more"), next: $("tips-next"), toggle: $("tips-on"), stop: $("tips-stop") });
 
   // Jeux du chat, menés depuis le téléphone (allumés sur le PC).
   const games = $("x-chatgames");

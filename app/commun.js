@@ -41,6 +41,8 @@ const Commun = (() => {
     refresh: "M20 11a8 8 0 1 0-2 6M20 5v6h-6",
     more: "M5 12h.01M12 12h.01M19 12h.01",
     pencil: "M4 20l1-4L16 5l3 3L8 19z",
+    chart: "M4 20h16M7 16v-5M12 16V6M17 16v-8",
+    menu: "M4 7h16M4 12h16M4 17h16",
   };
   /** Celles qu'on propose pour un bouton, une macro. */
   const CHOICES = ["play", "gamepad", "chat", "music", "video", "live", "camera", "globe", "folder", "file", "tools", "keys", "screen", "sound", "light", "bolt", "moon", "sun", "star", "heart", "home", "cup"];
@@ -92,7 +94,7 @@ const Commun = (() => {
 
   /** Ouvre un petit menu près de `from` (un élément, ou {x, y}). `items` :
    *  { label, run, icon?, danger?, disabled?, checked?, more? (sous-liste) }. */
-  function openMenu(from, items, title = "") {
+  function openMenu(from, items, title = "", note = "") {
     closeMenu();
     const box = make("div", { className: "kmenu" });
     box.setAttribute("role", "menu");
@@ -100,6 +102,7 @@ const Commun = (() => {
       box.setAttribute("aria-label", title);
       box.append(make("p", { className: "kmenu-title", textContent: title }));
     }
+    if (note) box.append(make("p", { className: "kmenu-note", textContent: note }));
     for (const it of items.filter(Boolean)) {
       const b = make("button", { type: "button", className: `kmenu-item${it.danger ? " danger" : ""}`, disabled: Boolean(it.disabled) });
       b.setAttribute("role", "menuitem");
@@ -162,7 +165,9 @@ const Commun = (() => {
       dialog.addEventListener("click", (e) => e.target === dialog && done(false));
       document.body.append(dialog);
       dialog.showModal();
-      no.focus();
+      // Une longue question se lit depuis le haut.
+      no.focus({ preventScroll: true });
+      dialog.scrollTop = 0;
     });
   }
 
@@ -286,6 +291,7 @@ const Commun = (() => {
     let timer = null;
     let from = null;
     const stop = () => clearTimeout(timer);
+    node.dataset.press = "1"; // a déjà son appui long
     node.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse") return;
       from = [e.clientX, e.clientY];
@@ -313,6 +319,73 @@ const Commun = (() => {
     }, true);
   }
 
-  return { ICONS, icon, dress, openMenu, closeMenu, ask, grip, shift, lookButton, saved, longPress, make };
+  // ---------- « C'est quoi ? » ----------
+  // Appui long au téléphone, clic droit sur le PC : les mêmes textes.
+  const WHAT = [["[data-power=lock]", "lock"], ["[data-power=sleep]", "sleep"], ["#panic", "panic"], ["[data-media=mute]", "mute"], ["[data-media=play_pause], #np-toggle", "play"], ["#mic-toggle", "mic"], ["[data-awake]", "awake"], ["#clip-get", "clip_get"], ["#clip-send, #clip-paste", "clip_send"]];
+  /** Le texte d'un bouton : le sien, sinon celui de son module, sinon rien. */
+  function whatIs(button, module) {
+    const own = WHAT.find(([sel]) => button.matches(sel))?.[1];
+    return own ? t(`what.${own}`) : module ? t(`module.${module.replaceAll("-", "_")}.description`) : "";
+  }
+  const nameOf = (button) => (button.getAttribute("aria-label") || button.querySelector("span")?.textContent || button.textContent).trim();
+
+  // Mode daltonien : bleu, jaune et orange au lieu de vert, jaune et rouge,
+  // et une forme ou un signe en plus. Choisi sur chaque appareil.
+  const CB_KEY = "kontrol.cb";
+  const colorBlind = {
+    get: () => document.documentElement.classList.contains("cb"),
+    set(on) {
+      document.documentElement.classList.toggle("cb", on);
+      try {
+        if (on) localStorage.setItem(CB_KEY, "1");
+        else localStorage.removeItem(CB_KEY);
+      } catch {}
+    },
+  };
+  try {
+    document.documentElement.classList.toggle("cb", localStorage.getItem(CB_KEY) === "1");
+  } catch {}
+  document.addEventListener("DOMContentLoaded", () => {
+    const box = document.getElementById("color-blind");
+    if (!box) return;
+    box.checked = colorBlind.get();
+    box.addEventListener("change", () => colorBlind.set(box.checked));
+  });
+
+  // Mode présentation : ce qui est privé (notes, fichiers, textes, historique)
+  // disparaît de l'écran, avec un bandeau pour l'arrêter. Rien n'est effacé.
+  const SHOW_KEY = "kontrol.present";
+  function present(on) {
+    document.body.classList.toggle("presenting", on);
+    try {
+      if (on) localStorage.setItem(SHOW_KEY, "1");
+      else localStorage.removeItem(SHOW_KEY);
+    } catch {}
+    const box = document.getElementById("present-mode");
+    if (box) box.checked = on;
+    const bar = document.getElementById("present-bar");
+    if (bar) bar.hidden = !on;
+  }
+  document.addEventListener("DOMContentLoaded", () => {
+    const box = document.getElementById("present-mode");
+    if (!box) return;
+    present(localStorage.getItem(SHOW_KEY) === "1");
+    box.addEventListener("change", () => present(box.checked));
+    document.getElementById("present-stop").addEventListener("click", () => present(false));
+  });
+
+  return { present, colorBlind, ICONS, icon, dress, openMenu, closeMenu, ask, grip, shift, lookButton, saved, longPress, make, whatIs, nameOf };
 })();
 window.Commun = Commun;
+
+/** Verrou des réglages : les dernières demandes, la plus récente d'abord. */
+window.kontrolLockLog = (list, log) => {
+  const known = ["waiting", "none", "yes", "no", "stopped", "code", "wrong"];
+  const lang = document.documentElement.lang;
+  const when = (at) => new Date(at * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" });
+  const rows = (log ?? []).filter((a) => known.includes(a.answer)).map((a) => {
+    const text = t(`lock.log.${a.answer}`) + (a.times > 1 ? ` (×${a.times})` : "");
+    return el("li", {}, el("strong", { textContent: text }), el("span", { className: "detail", textContent: when(a.at) }));
+  });
+  list.replaceChildren(...(rows.length ? rows : [el("li", { className: "detail", textContent: t("lock.log_empty") })]));
+};

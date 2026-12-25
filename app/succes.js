@@ -364,6 +364,15 @@ const KontrolSucces = (() => {
     }
     const reward = hide ? t("succes.secret_reward") : d.rewards.map((r) => nameOf(r.kind, r.id, true)).join(", ");
     li.append(make("small", { className: "succes-reward", textContent: t(d.got ? "succes.reward_got" : "succes.reward", { reward }) }));
+    // Sur le téléphone : une image à partager, faite ici.
+    if (d.got && typeof window.kontrolShareSucces === "function") {
+      const title = t(`succes.${d.id}.name`);
+      const date = d.got > 1 ? new Date(d.got * 1000).toLocaleDateString(document.documentElement.lang, { day: "numeric", month: "long", year: "numeric" }) : "";
+      const b = make("button", { type: "button", className: "link-btn", textContent: t("succes.share") });
+      b.setAttribute("aria-label", t("succes.share_name", { name: title }));
+      b.addEventListener("click", () => press(b, () => window.kontrolShareSucces(title, date)));
+      li.append(b);
+    }
     return li;
   }
 

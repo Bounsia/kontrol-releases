@@ -21,7 +21,27 @@
     return () => box.checked;
   };
   option("hold-on", "kontrol.hold", () => window.dispatchEvent(new Event("kontrol-hold")));
+  const gearsOn = option("gears-on", "kontrol.gears", () => window.kontrolGears?.forget());
+  window.kontrolGearsOn = gearsOn;
   const swipeOn = option("swipe-tabs", "kontrol.swipe");
+  const hideOn = option("swipe-hide", "kontrol.swipehide");
+  // Le même geste : un seul des deux à la fois.
+  for (const [a, b] of [["swipe-tabs", "swipe-hide"], ["swipe-hide", "swipe-tabs"]]) $(a).addEventListener("change", () => $(a).checked && $(b).checked && $(b).click());
+  let hideFrom = null;
+  main.addEventListener("touchstart", (e) => {
+    const card = e.target.closest("main > section[id]");
+    const p = e.touches[0];
+    hideFrom = hideOn() && e.touches.length === 1 && card && !busy() && p.clientX > 30 && !scrolls(e.target) && !e.target.closest("button") && window.kontrolLayout.canHide(card.id) ? [card, p.clientX, p.clientY] : null;
+  }, { passive: true });
+  main.addEventListener("touchend", (e) => {
+    if (!hideFrom) return;
+    const [card, x, y] = hideFrom;
+    hideFrom = null;
+    const [dx, dy] = [e.changedTouches[0].clientX - x, e.changedTouches[0].clientY - y];
+    if (dx > -100 || Math.abs(dy) > -dx / 2) return;
+    window.kontrolLayout.hide(card.id, true);
+    toast(t("settings.card_hidden", { name: card.querySelector("h2")?.textContent.trim() ?? "" }), { duration: 6000, action: { label: t("undo.label"), run: () => window.kontrolLayout.hide(card.id, false) } });
+  }, { passive: true });
   $("set-favs").addEventListener("click", () => window.kontrolHomeEdit?.());
   $("about-tour").addEventListener("click", () => tour(true));
 
@@ -47,6 +67,35 @@
     const next = tabs[at + (dx < 0 ? 1 : -1)];
     if (at >= 0 && next) window.kontrolTabsGo(next);
   }, { passive: true });
+
+  // ---------- deux doigts vers le bas ou le haut : le son du PC (en option) ----------
+  const twoFingers = option("two-fingers", "kontrol.twofingers");
+  let pair = null;
+  main.addEventListener("touchstart", (e) => {
+    pair = twoFingers() && e.touches.length === 2 && modules.has("media") && !busy() && !e.target.closest(".screen-frame") ? [...e.touches].map((p) => p.clientY) : null;
+  }, { passive: true });
+  main.addEventListener("touchmove", (e) => {
+    if (!pair || e.touches.length !== 2) return;
+    // Les deux doigts dans le même sens : un pincement ne compte pas.
+    const moves = [...e.touches].map((p, i) => p.clientY - pair[i]);
+    const down = moves.every((d) => d > 80);
+    if (!down && !moves.every((d) => d < -80)) return;
+    pair = null;
+    haptic();
+    callModule("media", "set_mute", { muted: down }).then(() => toast(t(down ? "undo.sound_off" : "undo.sound_on")), handleError);
+  }, { passive: true });
+  main.addEventListener("touchend", () => (pair = null), { passive: true });
+
+  // ---------- grandes ou petites tuiles ----------
+  const size = $("tile-size");
+  const saved = localStorage.getItem("kontrol.tiles");
+  size.value = ["small", "big"].includes(saved) ? saved : "normal";
+  document.body.dataset.tiles = size.value;
+  size.addEventListener("change", () => {
+    document.body.dataset.tiles = size.value;
+    if (size.value === "normal") localStorage.removeItem("kontrol.tiles");
+    else localStorage.setItem("kontrol.tiles", size.value);
+  });
 
   // ---------- capture d'écran : pincer, faire glisser, plein écran ----------
   const frame = $("screen-frame");
@@ -130,7 +179,8 @@
       setTimeout(() => node.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }), 60);
       node.classList.remove("flash");
       void node.offsetWidth;
-      node.classList.add("flash");
+      node.classList.add("flash", "sought");
+      setTimeout(() => node.classList.remove("sought"), 4000);
     };
     for (const card of main.querySelectorAll(":scope > section[data-tab]")) {
       if (card.hidden || card.classList.contains("pc-off")) continue;
@@ -197,6 +247,7 @@
 
   window.kontrolEntered = () => {
     onePlayer();
+    showAway().catch(() => {});
     setTimeout(() => session && tour(), 1200);
   };
   window.kontrolOnePlayer = onePlayer;

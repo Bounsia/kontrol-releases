@@ -22,6 +22,7 @@ const MegaBoxView = (() => {
   let timer = null;
   let busy = false;
   let words = [];
+  let wordsRev = null; // la version des mots masqués : change, tout se relit
 
   // Le texte, avec les emotes Twitch en image (positions en caractères).
   function body(m) {
@@ -61,6 +62,15 @@ const MegaBoxView = (() => {
     logo.setAttribute("role", "img");
     logo.setAttribute("aria-label", NAMES[m.platform] ?? m.platform);
     li.append(logo);
+    // Une étoile en plus de la couleur : un de tes mots, ou ton pseudo.
+    if (li.classList.contains("mb-mention")) {
+      const star = document.createElement("span");
+      star.className = "mb-star";
+      star.textContent = "★";
+      star.setAttribute("role", "img");
+      star.setAttribute("aria-label", t("megabox.mention"));
+      li.append(star);
+    }
     if (m.kind) {
       const what = document.createElement("strong");
       what.className = "mb-event-text";
@@ -87,6 +97,100 @@ const MegaBoxView = (() => {
     li.dataset.text = m.text ?? "";
     return li;
   }
+
+  // ---------- abonnements, dons et raids en grand, au-dessus du chat ----------
+  // Une icône et un mot dans chaque carte : la couleur ne suffit jamais.
+  const TYPES = { sub: "sub", gift: "sub", gifts: "sub", member: "sub", superchat: "don", tiktok_gift: "don", bits: "don", raid: "raid" };
+  // À partir de combien la carte grandit, puis grandit encore : réglé sur le PC, ces valeurs-ci d'origine.
+  const STEPS = { sub: [6, 12], member: [6, 12], gift: [5, 20], gifts: [5, 20], superchat: [5, 20], bits: [100, 1000], tiktok_gift: [10, 100], raid: [20, 100] };
+  const STEP_OF = { member: "sub", gifts: "gift" };
+  let steps = STEPS;
+  const BIG_KEY = "kontrol.mb.big";
+  const BIG_CHOICES = [0, 15, 30, 60, 120];
+  const MAX_CARDS = 3;
+  const bigSecs = () => {
+    const n = Number(localStorage.getItem(BIG_KEY) ?? 60);
+    return BIG_CHOICES.includes(n) ? n : 60;
+  };
+
+  /** « 20,00 € », « $5.00 », « ¥1,000 » → le nombre. */
+  function amount(m) {
+    if (m.kind !== "superchat") return m.info ?? 1;
+    const raw = String(m.extra ?? "").replace(/[^\d.,]/g, "").replace(/[.,](?=\d{3}(\D|$))/g, "");
+    return parseFloat(raw.replace(",", ".")) || 1;
+  }
+
+  function big(view, m) {
+    const type = TYPES[m.kind];
+    const secs = bigSecs();
+    if (!type || !secs) return;
+    view.cards ??= [];
+    if (!view.top) {
+      view.top = document.createElement("div");
+      view.top.className = "mb-top";
+      view.list.parentElement.before(view.top);
+    }
+    // Plusieurs cadeaux d'affilée de la même personne : une seule carte.
+    const same = view.cards.find((c) => c.m.user === m.user && c.m.platform === m.platform && ((/^gifts?$/.test(c.m.kind) && /^gifts?$/.test(m.kind)) || (m.kind === "tiktok_gift" && c.m.kind === m.kind && c.m.extra === m.extra) || (m.kind === "bits" && c.m.kind === "bits")));
+    if (same) {
+      // Twitch annonce le lot, puis chaque cadeau : le lot compte déjà tout.
+      if (m.kind === "gift") {
+        same.seen++;
+        if (same.lot >= same.seen) return;
+        same.m = { ...same.m, kind: "gifts", info: Math.max(same.seen, 2) };
+      } else {
+        const n = (same.m.kind === "gift" ? 1 : same.m.info ?? 1) + (m.info ?? 1);
+        if (m.kind === "gifts") same.lot += m.info ?? 1;
+        same.m = { ...m, info: n };
+      }
+    }
+    const card = same ?? { m, seen: m.kind === "gift" ? 1 : 0, lot: m.kind === "gifts" ? m.info ?? 1 : 0 };
+    if (!same) {
+      card.node = document.createElement("button");
+      card.node.type = "button";
+      card.node.title = t("megabox.big.close");
+      card.close = () => {
+        clearTimeout(card.timer);
+        card.node.remove();
+        view.cards = view.cards.filter((c) => c !== card);
+      };
+      card.node.addEventListener("click", card.close);
+      view.cards.push(card);
+      view.top.append(card.node);
+    }
+    const [mid, high] = steps[STEP_OF[card.m.kind] ?? card.m.kind] ?? STEPS[card.m.kind];
+    const n = amount(card.m);
+    card.size = n >= high ? 3 : n >= mid ? 2 : 1;
+    card.node.className = `mb-card mb-card-${type}`;
+    card.node.dataset.type = type;
+    card.node.dataset.size = String(card.size);
+    const logo = document.createElement("span");
+    logo.className = `mb-logo mb-${card.m.platform}`;
+    logo.innerHTML = LOGOS[card.m.platform] ?? "";
+    logo.setAttribute("role", "img");
+    logo.setAttribute("aria-label", NAMES[card.m.platform] ?? card.m.platform);
+    const what = document.createElement("strong");
+    what.textContent = t(`megabox.event.${card.m.kind}`, { user: card.m.user, n: card.m.info ?? 1, to: card.m.extra ?? "" });
+    card.node.replaceChildren(logo, what);
+    if (card.m.text) {
+      const said = document.createElement("span");
+      said.className = "mb-card-said";
+      said.textContent = card.m.text;
+      card.node.append(said);
+    }
+    clearTimeout(card.timer);
+    card.timer = setTimeout(card.close, secs * 1000);
+    // Trop d'un coup : la plus petite, puis la plus vieille, laisse sa place.
+    while (view.cards.length > MAX_CARDS) [...view.cards].sort((a, b) => a.size - b.size)[0].close();
+  }
+
+  /** Le réglage « événements en grand », pour les menus et les listes. */
+  const bigSetting = {
+    choices: BIG_CHOICES,
+    get: bigSecs,
+    label: (n) => (n ? t("megabox.big.secs", { n }) : t("megabox.big.never")),
+    set: (n) => localStorage.setItem(BIG_KEY, String(n)),
+  };
 
   function scrollDown(list) {
     list.scrollTop = list.scrollHeight;
@@ -152,6 +256,19 @@ const MegaBoxView = (() => {
         run: () => navigator.clipboard?.writeText(`${user} : ${text}`).then(() => typeof toast === "function" && toast(t("megabox.menu.copied"))).catch(() => {}),
       },
     ];
+    // Lu par la voix de cet appareil, sans passer par Internet ni par le PC.
+    if (view.long && window.speechSynthesis) {
+      items.push({
+        label: t("megabox.menu.speak"),
+        icon: "sound",
+        run: () => {
+          speechSynthesis.cancel();
+          const say = new SpeechSynthesisUtterance(`${user} : ${text.replace(/https?:\/\/\S+/g, "")}`);
+          say.lang = document.documentElement.lang;
+          speechSynthesis.speak(say);
+        },
+      });
+    }
     if (platform === "twitch" && view.mod?.enabled()) {
       const act = (action, more = {}) => () => moderate(view, action, { message: Number(id), user, ...more });
       items.push(
@@ -231,6 +348,18 @@ const MegaBoxView = (() => {
     view.pin.title = t("megabox.pin.remove");
   }
 
+  /** Combien de messages tes mots masquent : ça se voit, rien ne disparaît en douce. */
+  function masked(view, n) {
+    if (!view.masked) {
+      if (!n) return;
+      view.masked = document.createElement("p");
+      view.masked.className = "mb-masked detail small";
+      view.list.parentElement.after(view.masked);
+    }
+    view.masked.hidden = !n;
+    view.masked.textContent = n ? t("megabox.hidden_count", { n }) : "";
+  }
+
   function add(view, messages) {
     follow(view);
     const list = view.list;
@@ -250,13 +379,24 @@ const MegaBoxView = (() => {
         return s;
       }
       view.hidden?.(false);
-      words = [s.twitch, s.kick, ...(s.mentions ?? [])].filter(Boolean).map((w) => String(w).toLowerCase());
+      words = [s.twitch, s.kick, s.youtube?.startsWith("@") && s.youtube.slice(1), s.tiktok, ...(s.mentions ?? [])].filter(Boolean).map((w) => String(w).toLowerCase());
       // Chaîne changée ou Kontrol relancé : on repart de zéro.
       if (s.last < last) {
         last = 0;
         view.list.replaceChildren();
       }
+      // Mots masqués changés : la liste se refait, sans relancer les grandes cartes.
+      if (last && wordsRev !== null && (s.words_rev ?? 0) !== wordsRev) {
+        view.list.replaceChildren();
+        s.messages = (await view.read({ after: 0 })).messages;
+        last = 0;
+      }
+      wordsRev = s.words_rev ?? 0;
       add(view, s.messages ?? []);
+      masked(view, s.hidden ?? 0);
+      steps = s.steps ?? STEPS;
+      // Au premier affichage, ce sont de vieux messages : rien ne ressort.
+      if (last) for (const m of s.messages ?? []) big(view, m);
       last = s.last ?? last;
       view.empty.hidden = view.list.children.length > 0 || !live(s);
       filters(view, s);
@@ -287,6 +427,7 @@ const MegaBoxView = (() => {
   function reset(view) {
     last = 0;
     view.list.replaceChildren();
+    for (const c of view.cards ?? []) c.close();
   }
 
   /** Au moins un chat connecté. */
@@ -310,5 +451,5 @@ const MegaBoxView = (() => {
     return { text, error: feeds.some((f) => f.state === "error") };
   }
 
-  return { start, stop, tick, reset, status };
+  return { start, stop, tick, reset, status, bigSetting };
 })();

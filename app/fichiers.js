@@ -25,14 +25,64 @@ async function sendChunk(args) {
   }
 }
 
+/** La petite image d'un fichier ; une icône selon son type en attendant. */
+function filePicture(name) {
+  const kind = mimeOf(name).split("/")[0];
+  const node = el("span", { className: "file-thumb" }, Commun.icon(KIND_ICON[kind] ?? (/zip|rar|7z$/i.test(name) ? "archive" : "file")));
+  node.setAttribute("aria-hidden", "true");
+  return { node, show: (src) => node.replaceChildren(el("img", { src, alt: "" })) };
+}
+/** Faite ici, sur le téléphone : rien ne part pour ça. */
+async function localThumb(file) {
+  const draw = (source, w, h) => {
+    const c = Object.assign(document.createElement("canvas"), { width: 96, height: 96 });
+    const k = Math.max(96 / w, 96 / h);
+    c.getContext("2d").drawImage(source, (96 - w * k) / 2, (96 - h * k) / 2, w * k, h * k);
+    return c.toDataURL("image/jpeg", 0.7);
+  };
+  const type = file.type || mimeOf(file.name);
+  if (type.startsWith("image/")) {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const src = draw(bitmap, bitmap.width, bitmap.height);
+      bitmap.close();
+      return src;
+    } catch {
+      // Safari ne lit pas toutes les photos (HEIC) de cette façon-là.
+      if (file.size > 20e6) return "";
+      const img = new Image();
+      img.src = `data:${type};base64,${await sliceBase64(file)}`;
+      await img.decode();
+      return draw(img, img.naturalWidth, img.naturalHeight);
+    }
+  }
+  if (!type.startsWith("video/")) return "";
+  const url = URL.createObjectURL(file);
+  const video = Object.assign(document.createElement("video"), { muted: true, playsInline: true, preload: "auto", src: url });
+  try {
+    await new Promise((ok, no) => {
+      video.onloadeddata = () => (video.currentTime = Math.min(0.5, (video.duration || 1) / 2));
+      video.onseeked = ok;
+      video.onerror = no;
+      setTimeout(no, 4000);
+    });
+    return draw(video, video.videoWidth, video.videoHeight);
+  } finally {
+    video.removeAttribute("src");
+    URL.revokeObjectURL(url);
+  }
+}
+
 function fileRow(file) {
   const li = document.createElement("li");
   const head = document.createElement("div");
   head.className = "file-name";
   const name = document.createElement("span");
   name.textContent = file.name;
+  const picture = filePicture(file.name);
+  localThumb(file).then((src) => src && picture.show(src)).catch(() => {});
   const state = document.createElement("span");
-  head.append(name, state);
+  head.append(picture.node, name, state);
   const bar = document.createElement("div");
   bar.className = "bar";
   const fill = document.createElement("div");
@@ -78,7 +128,7 @@ function fileRow(file) {
   };
 }
 
-async function sendFile(file, row = fileRow(file), started = null) {
+async function sendFile(file, row = fileRow(file), started = null, clipboard = false) {
   let id = started?.id ?? null;
   row.resume(null);
   try {
@@ -98,19 +148,42 @@ async function sendFile(file, row = fileRow(file), started = null) {
       lastTouch = Date.now(); // un long envoi ne verrouille pas l'appli en route
       row.progress(Math.min(offset + start.chunk, file.size));
     }
-    const { name } = await callModule("files", "upload_finish", { id });
+    const { name, place, scan_missed } = await callModule("files", "upload_finish", clipboard ? { id, clipboard } : file.kontrolScan ? { id, scan: true } : { id });
     row.progress(file.size);
-    row.end(t("files.sent", { name }));
+    row.end(clipboard ? t("files.clip_done") : scan_missed ? t("files.scan_missed", { name }) : place ? t("files.sent_sorted", { name, place }) : t("files.sent", { name }));
   } catch (e) {
     // Coupure : le PC garde ce qu'il a reçu 10 minutes, « Reprendre » continue.
     if (id && e.code === "net.unreachable") {
       row.end(t("files.interrupted"), true);
-      row.resume(() => sendFile(file, row, { id, chunk: 1024 * 1024 }));
+      row.resume(() => sendFile(file, row, { id, chunk: 1024 * 1024 }, clipboard));
     } else {
       if (id) callModule("files", "upload_cancel", { id }).catch(() => {});
       row.end(t("files.failed"), true);
     }
     handleError(e);
+  }
+}
+
+/** Une photo prête à coller sur le PC : en PNG, 2048 points au plus. Le
+ *  navigateur sait lire le HEIC de l'iPhone, pas Windows. */
+async function clipPhoto(file) {
+  try {
+    const img = new Image();
+    // En « data: » : les règles de la page refusent les images « blob: ».
+    img.src = `data:${file.type || "image/jpeg"};base64,${await sliceBase64(file)}`;
+    await img.decode().catch(() => {
+      throw new KontrolError("files.not_an_image", "error.files.not_an_image");
+    });
+    const scale = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
+    const name = `${file.name.replace(/\.[^.]*$/, "") || "photo"}.png`;
+    await sendFile(new File([blob], name, { type: "image/png" }), undefined, null, true);
+  } finally {
+    $("clip-photo").value = "";
   }
 }
 
@@ -237,7 +310,7 @@ async function runSearch() {
   try {
     const r = await callModule("files", "search", { query });
     const results = r.results ?? [];
-    list.replaceChildren(...results.map(searchItem));
+    list.replaceChildren(...results.map((f) => searchItem(f)));
     results.forEach((f, i) => (list.children[i].dataset.kind = f.kind));
     searchKinds(results);
     if (!results.length) msg.textContent = t("search.none", { query });
@@ -252,7 +325,32 @@ async function runSearch() {
   }
 }
 
-function searchItem(f) {
+/** « Derniers fichiers » (Face ID demandé par le PC) et « Ce qui prend de la place ». */
+async function topFiles(action, emptyKey, doneKey) {
+  const msg = $("search-msg");
+  msg.textContent = t("search.searching");
+  $("search-results").replaceChildren();
+  $("search-kinds").replaceChildren();
+  try {
+    const { results = [] } = await callModule("files", action);
+    msg.textContent = results.length ? (doneKey ? t(doneKey) : "") : t(emptyKey);
+    $("search-results").replaceChildren(...results.map((f) => searchItem(f, action === "biggest")));
+  } catch (e) {
+    msg.textContent = humanError(e);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  $("search-recent").addEventListener("click", (e) => press(e.currentTarget, () => topFiles("recent", "search.recent_none")));
+  $("search-big").addEventListener("click", (e) => press(e.currentTarget, () => topFiles("biggest", "search.recent_none", "search.big_done")));
+  $("clip-photo-pick").addEventListener("click", () => $("clip-photo").click());
+  $("clip-photo").addEventListener("change", () => {
+    const file = $("clip-photo").files[0];
+    if (file) press($("clip-photo-pick"), () => clipPhoto(file));
+  });
+});
+
+function searchItem(f, big = false) {
   const li = document.createElement("li");
   li.className = "search-hit";
   const icon = document.createElement("span");
@@ -270,6 +368,22 @@ function searchItem(f) {
   text.append(name, where);
   const actions = document.createElement("div");
   actions.className = "search-actions";
+  // Les plus gros : le dossier s'ouvre sur le PC, rien d'autre.
+  if (big) {
+    const show = document.createElement("button");
+    show.type = "button";
+    show.className = "pill ghost small";
+    show.textContent = t("search.show");
+    show.addEventListener("click", () =>
+      press(show, async () => {
+        await callModule("files", "show_folder", { id: f.id });
+        toast(t("search.shown", { name: f.name }));
+      }),
+    );
+    actions.append(show);
+    li.append(icon, text, actions);
+    return li;
+  }
   if (f.open) {
     const open = document.createElement("button");
     open.type = "button";
@@ -301,10 +415,38 @@ function searchItem(f) {
   return li;
 }
 
+/** Une capture d'écran vient d'être faite sur le PC : proposée une fois. */
+let captureSeen = 0;
+function offerCapture(c) {
+  if (!c || c.id === captureSeen) return;
+  captureSeen = c.id;
+  toast(t("files.capture"), {
+    duration: c.left * 1000,
+    action: {
+      label: t("files.offer_receive"),
+      run: async () => {
+        try {
+          await callModule("files", "capture_take", { id: c.id });
+          await refreshOffer();
+          window.kontrolTabsGo?.($("files").dataset.tab);
+          $("files-offer").scrollIntoView({ block: "center" });
+          await receiveOffer();
+        } catch (e) {
+          handleError(e);
+        }
+      },
+    },
+  });
+}
+
 async function refreshOffer() {
   if (receiving || received) return;
-  const { offer, waiting = [] } = await callModule("files", "outbox");
-  $("files-offer-more").hidden = !waiting.length;
+  if (window.kontrolAll?.busy()) return;
+  const { offer, waiting = [], all, capture } = await callModule("files", "outbox");
+  if (window.kontrolAll?.busy()) return; // accepté pendant la lecture
+  offerCapture(capture);
+  window.kontrolAll?.show(all);
+  $("files-offer-more").hidden = !waiting.length || all?.length > 1; // la liste complète le dit déjà
   if (waiting.length) $("files-offer-more").textContent = t("files.offer_more", { n: waiting.length });
   if (!offer) {
     if (currentOffer) clearOffer();
@@ -313,6 +455,9 @@ async function refreshOffer() {
   if (offer.id === currentOffer?.id) return;
   currentOffer = offer;
   $("files-offer-name").textContent = `${offer.name} · ${sizeText(offer.size)}`;
+  const picture = filePicture(offer.name);
+  $("files-offer-thumb").replaceChildren(picture.node);
+  callModule("files", "outbox_thumb", { id: offer.id }).then(({ thumb }) => thumb && currentOffer === offer && picture.show(thumb)).catch(() => {});
   $("files-offer-actions").hidden = false;
   $("files-offer-bar").hidden = true;
   $("files-offer-save").hidden = true;
@@ -327,10 +472,10 @@ function bytesOf(b64) {
   return out;
 }
 
-async function fetchChunk(id, offset) {
+async function fetchChunk(id, offset, batch) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await callModule("files", "download_chunk", { id, offset });
+      return await callModule("files", "download_chunk", batch ? { id, offset, batch } : { id, offset });
     } catch (e) {
       // Coupure réseau passagère : on redemande le même morceau.
       if (e.code !== "net.unreachable" || attempt >= 3) throw e;
@@ -339,7 +484,7 @@ async function fetchChunk(id, offset) {
   }
 }
 
-async function receiveOffer() {
+async function receiveOffer(batch) {
   const offer = currentOffer;
   if (!offer) return;
   receiving = true;
@@ -350,7 +495,7 @@ async function receiveOffer() {
   const parts = [];
   try {
     for (let offset = 0; ; ) {
-      const r = await fetchChunk(offer.id, offset);
+      const r = await fetchChunk(offer.id, offset, batch);
       if (currentOffer !== offer) return; // appli verrouillée en route
       parts.push(bytesOf(r.data));
       offset = r.next;
@@ -396,8 +541,10 @@ async function saveReceived() {
   }
   toast(t("files.offer_saved"));
   // Le PC passe au fichier suivant seulement maintenant : enregistré pour de bon.
-  if (receivedId) await callModule("files", "download_done", { id: receivedId }).catch(() => {});
+  const batch = window.kontrolAll?.batch();
+  if (receivedId) await callModule("files", "download_done", batch ? { id: receivedId, batch } : { id: receivedId }).catch(() => {});
   clearOffer();
+  await window.kontrolAll?.next();
 }
 
 // ---------- copie des réglages, pour un nouveau PC ----------

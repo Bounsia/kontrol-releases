@@ -301,7 +301,8 @@ function codexSearch(query) {
 function codexRow(entry, over = {}) {
   const enabled = codexEnabled();
   const meta = el("p", { className: "codex-meta" }, over.kind ?? t(`codex.kind.${entry.kind}`));
-  if (entry.module) {
+  // Téléphone verrouillé : il ne sait pas ce qui est allumé, il ne dit rien.
+  if (entry.module && (typeof codexKnown !== "function" || codexKnown())) {
     const on = enabled.has(entry.module);
     const label = entry.kind === "module" ? "" : t(codexModuleKey(entry.module));
     const state = on ? (label ? "" : t("codex.module_on")) : t("codex.module_off");
