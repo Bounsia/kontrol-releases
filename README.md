@@ -51,6 +51,12 @@ Une faille de sécurité ? Ne la publie pas : préviens Bounsia en privé sur le
 
 Kontrol by Bounsia est sous licence [PolyForm Noncommercial 1.0.0](LICENSE). Tu peux l'utiliser gratuitement pour un usage personnel et non commercial. La vente est interdite, le crédit à Bounsia est obligatoire, et une copie modifiée ne peut pas être diffusée sous le nom « Kontrol by Bounsia ».
 
+## Qui a fait Kontrol ?
+
+Moi, c'est Bounsia. Je streame des jeux (Call of Duty DMZ, Rocket League…) et je code les outils dont j'ai besoin pour mes lives. Mon gros projet du moment : Kontrol.
+
+[Twitch](https://www.twitch.tv/bounsia) · [YouTube](https://www.youtube.com/@Bounsia-live) · [TikTok](https://www.tiktok.com/@bounsia) · [Instagram](https://www.instagram.com/bounsia) · [Discord](https://discord.gg/795CSnd7TM)
+
 ## Besoin d'aide ?
 
 Viens sur le [Discord](https://discord.gg/795CSnd7TM).
@@ -109,6 +115,12 @@ Found a security issue? Please don't post it publicly: tell Bounsia privately on
 ## License
 
 Kontrol by Bounsia is licensed under [PolyForm Noncommercial 1.0.0](LICENSE). You may use it for free for personal, non-commercial purposes. Selling it is forbidden, credit to Bounsia is required, and a modified copy may not be distributed under the name "Kontrol by Bounsia".
+
+## Who made Kontrol?
+
+I'm Bounsia. I stream games (Call of Duty DMZ, Rocket League…) and I code the tools I need for my streams. My big project right now: Kontrol.
+
+[Twitch](https://www.twitch.tv/bounsia) · [YouTube](https://www.youtube.com/@Bounsia-live) · [TikTok](https://www.tiktok.com/@bounsia) · [Instagram](https://www.instagram.com/bounsia) · [Discord](https://discord.gg/795CSnd7TM)
 
 ## Need help?
 
